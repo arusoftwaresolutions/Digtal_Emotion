@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "defaultLanguage": "en",
+  "occasions": {
+    "birthday": {"theme":"sunshine","mood":"joyful, celebratory, playful","visual":"warm golden light, confetti, floating keepsakes"},
+    "love": {"theme":"rose","mood":"intimate, sincere, tender","visual":"soft rose light, delicate motion, letter-like composition"},
+    "friendship": {"theme":"forest","mood":"nostalgic, joyful, honest","visual":"memory wall, organic greens, scrapbook details"},
+    "apology": {"theme":"midnight","mood":"calm, accountable, gentle","visual":"quiet night palette, restrained motion, thoughtful typography"},
+    "congratulations": {"theme":"sunshine","mood":"proud, energetic, uplifting","visual":"radiant light, celebratory movement, bold focal moment"},
+    "memory": {"theme":"forest","mood":"nostalgic, warm, reflective","visual":"floating photographs, archival paper, gentle transitions"},
+    "other": {"theme":"midnight","mood":"personal, sincere, expressive","visual":"editorial composition with restrained motion"}
+  },
+  "free": {"maxPhotos":8,"maxPhotoBytes":8388608,"maxLifetimeDays":21,"branding":true},
+  "premium": {"maxPhotos":24,"maxLifetimeDays":null,"branding":false,"aiAssistedWriting":true}
+}
