@@ -10,6 +10,7 @@ import {
   ExternalLink,
   LogOut,
   Trash2,
+  Bell,
 } from "lucide-react";
 type Item = {
   id: string;
@@ -20,11 +21,47 @@ type Item = {
   expires_at?: string;
   created_at?: string;
 };
+type Notification = {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+};
+type RejectedPayment = {
+  id: string;
+  requested_plan: string;
+  review_notes: string;
+  reviewed_at: string | null;
+  created_at: string;
+};
+
+type Complaint = {
+  id: string;
+  payment_request_id: string;
+  message: string;
+  status: "open" | "resolved";
+  admin_response: string | null;
+  created_at: string;
+};
 export default function Dashboard() {
   const [user, setUser] = useState<any>(null),
     [items, setItems] = useState<Item[]>([]),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
+
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [rejectedPayments, setRejectedPayments] = useState<RejectedPayment[]>(
+    [],
+  );
+  const [complaints, setComplaints] = useState<Complaint[]>([]);
+  const [complaintMessages, setComplaintMessages] = useState<
+    Record<string, string>
+  >({});
+  const [complaintLoading, setComplaintLoading] = useState<string | null>(null);
+  const [complaintError, setComplaintError] = useState("");
+  const [complaintSuccess, setComplaintSuccess] = useState("");
   const router = useRouter();
   useEffect(() => {
     supabaseBrowser()
@@ -53,8 +90,96 @@ export default function Dashboard() {
       setLoading(false);
     }
   }
+  async function loadNotifications() {
+    try {
+      const r = await authFetch("/api/notifications");
+      const d = await r.json();
+
+      if (!r.ok) throw new Error(d.error);
+
+      setNotifications(d.notifications || []);
+    } catch (e) {
+      console.error("Could not load notifications:", e);
+    }
+  }
+
+  async function markAsRead(id: string) {
+    try {
+      const r = await authFetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+
+      if (!r.ok) throw new Error("Could not mark notification as read.");
+
+      setNotifications((current) =>
+        current.map((n) => (n.id === id ? { ...n, is_read: true } : n)),
+      );
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  async function loadComplaints() {
+    try {
+      const r = await authFetch("/api/payment-complaints");
+      const d = await r.json();
+
+      if (!r.ok) throw new Error(d.error);
+
+      setComplaints(d.complaints || []);
+      setRejectedPayments(d.rejectedPayments || []);
+    } catch (e) {
+      console.error("Could not load complaints:", e);
+    }
+  }
+
+  async function submitComplaint(paymentRequestId: string) {
+    const message = (complaintMessages[paymentRequestId] || "").trim();
+
+    if (message.length < 10) {
+      setComplaintError(
+        "Please explain your complaint in at least 10 characters.",
+      );
+      return;
+    }
+
+    setComplaintLoading(paymentRequestId);
+    setComplaintError("");
+    setComplaintSuccess("");
+
+    try {
+      const r = await authFetch("/api/payment-complaints", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentRequestId, message }),
+      });
+
+      const d = await r.json();
+
+      if (!r.ok) throw new Error(d.error || "Could not submit complaint.");
+
+      setComplaintMessages((current) => ({
+        ...current,
+        [paymentRequestId]: "",
+      }));
+
+      setComplaintSuccess("Your complaint was submitted successfully.");
+      await loadComplaints();
+    } catch (e) {
+      setComplaintError(
+        e instanceof Error ? e.message : "Could not submit complaint.",
+      );
+    } finally {
+      setComplaintLoading(null);
+    }
+  }
   useEffect(() => {
-    if (user) void load();
+    if (user) {
+      void load();
+      void loadNotifications();
+      void loadComplaints();
+    }
   }, [user]);
   async function logout() {
     await supabaseBrowser().auth.signOut();
@@ -80,6 +205,182 @@ export default function Dashboard() {
         </div>
       </header>
       <section className="dash-content">
+        <div
+          style={{
+            marginBottom: "32px",
+            padding: "22px",
+            borderRadius: "18px",
+            border: "1px solid rgba(150,150,150,0.2)",
+            background: "rgba(255,255,255,0.04)",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              marginBottom: "16px",
+            }}
+          >
+            <h2 style={{ display: "flex", alignItems: "center", gap: "9px" }}>
+              <Bell size={19} />
+              Notifications
+            </h2>
+
+            <span>{notifications.filter((n) => !n.is_read).length} unread</span>
+          </div>
+
+          {!notifications.length ? (
+            <p>You don't have any notifications yet.</p>
+          ) : (
+            <div style={{ display: "grid", gap: "12px" }}>
+              {notifications.map((n) => (
+                <article
+                  key={n.id}
+                  style={{
+                    padding: "15px",
+                    borderRadius: "12px",
+                    background: n.is_read
+                      ? "rgba(150,150,150,0.05)"
+                      : "rgba(212,148,58,0.10)",
+                    border: "1px solid rgba(150,150,150,0.15)",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      gap: "12px",
+                    }}
+                  >
+                    <strong>{n.title}</strong>
+
+                    {!n.is_read && (
+                      <span style={{ color: "#D4943A", fontSize: "12px" }}>
+                        NEW
+                      </span>
+                    )}
+                  </div>
+
+                  <p style={{ margin: "9px 0", lineHeight: 1.6 }}>
+                    {n.message}
+                  </p>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: "10px",
+                    }}
+                  >
+                    <small>{new Date(n.created_at).toLocaleString()}</small>
+
+                    {!n.is_read && (
+                      <button
+                        className="quiet-button"
+                        onClick={() => markAsRead(n.id)}
+                      >
+                        Mark as read
+                      </button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+        <div style={{ marginBottom: "32px" }}>
+          <h2>Payment complaints</h2>
+          <p>Questions or concerns about a rejected Premium payment?</p>
+
+          {complaintError && <p className="error-text">{complaintError}</p>}
+
+          {complaintSuccess && <p>{complaintSuccess}</p>}
+
+          {rejectedPayments.length === 0 ? (
+            <p>You have no rejected payment requests.</p>
+          ) : (
+            <div style={{ display: "grid", gap: "18px" }}>
+              {rejectedPayments.map((payment) => {
+                const complaint = complaints.find(
+                  (c) => c.payment_request_id === payment.id,
+                );
+
+                return (
+                  <article
+                    key={payment.id}
+                    style={{
+                      padding: "20px",
+                      border: "1px solid rgba(150,150,150,0.2)",
+                      borderRadius: "16px",
+                    }}
+                  >
+                    <strong>
+                      {payment.requested_plan === "premium_yearly"
+                        ? "Yearly Premium"
+                        : "Monthly Premium"}
+                    </strong>
+
+                    <p>
+                      Rejection reason:{" "}
+                      {payment.review_notes || "No reason provided."}
+                    </p>
+
+                    {complaint ? (
+                      <div>
+                        <p>
+                          Complaint status: <strong>{complaint.status}</strong>
+                        </p>
+
+                        <p>Your complaint: {complaint.message}</p>
+
+                        {complaint.admin_response && (
+                          <div>
+                            <strong>Admin response</strong>
+                            <p>{complaint.admin_response}</p>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div style={{ marginTop: "14px" }}>
+                        <textarea
+                          value={complaintMessages[payment.id] || ""}
+                          onChange={(e) =>
+                            setComplaintMessages((current) => ({
+                              ...current,
+                              [payment.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Explain why you believe this payment decision should be reviewed..."
+                          maxLength={2000}
+                          rows={4}
+                          style={{
+                            width: "100%",
+                            padding: "12px",
+                            borderRadius: "10px",
+                            resize: "vertical",
+                          }}
+                        />
+
+                        <button
+                          className="button button-primary"
+                          disabled={complaintLoading === payment.id}
+                          onClick={() => submitComplaint(payment.id)}
+                          style={{ marginTop: "10px" }}
+                        >
+                          {complaintLoading === payment.id
+                            ? "Submitting..."
+                            : "Submit complaint"}
+                        </button>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
         <div className="dash-heading">
           <div>
             <div className="eyebrow">YOUR CREATIVE SPACE</div>

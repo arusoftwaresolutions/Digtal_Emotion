@@ -4,7 +4,15 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabaseBrowser, authFetch } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
-import { Check, X, ShieldCheck, RefreshCw, ExternalLink } from "lucide-react";
+import {
+  Check,
+  X,
+  ShieldCheck,
+  RefreshCw,
+  ExternalLink,
+  MessageSquare,
+  Send,
+} from "lucide-react";
 
 type PaymentRequest = {
   id: string;
@@ -14,24 +22,59 @@ type PaymentRequest = {
   status: string;
   createdAt: string;
   receiptUrl: string | null;
+  reviewNotes?: string;
+};
+
+type Complaint = {
+  id: string;
+  payment_request_id: string;
+  user_id: string;
+  email: string;
+  plan: string;
+  payerName: string;
+  message: string;
+  status: "open" | "resolved";
+  admin_response: string | null;
+  created_at: string;
+  reviewed_at: string | null;
 };
 
 export default function Admin() {
   const [items, setItems] = useState<PaymentRequest[]>([]);
+  const [complaints, setComplaints] = useState<Complaint[]>([]);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [responses, setResponses] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState("");
   const router = useRouter();
 
   async function load() {
     try {
       setError("");
-      const r = await authFetch("/api/admin/payments");
-      const d = await r.json();
 
-      if (!r.ok) throw new Error(d.error || "Could not load requests.");
-      setItems(d.requests || []);
+      const [paymentResponse, complaintResponse] = await Promise.all([
+        authFetch("/api/admin/payments"),
+        authFetch("/api/admin/payment-complaints"),
+      ]);
+
+      const paymentData = await paymentResponse.json();
+      const complaintData = await complaintResponse.json();
+
+      if (!paymentResponse.ok) {
+        throw new Error(
+          paymentData.error || "Could not load payment requests.",
+        );
+      }
+
+      if (!complaintResponse.ok) {
+        throw new Error(complaintData.error || "Could not load complaints.");
+      }
+
+      setItems(paymentData.requests || []);
+      setComplaints(complaintData.complaints || []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load review queue.");
+      setError(e instanceof Error ? e.message : "Could not load admin data.");
     }
   }
 
@@ -59,22 +102,85 @@ export default function Admin() {
   }, [router]);
 
   async function decide(id: string, decision: "approve" | "reject") {
+    const reviewNotes = (notes[id] || "").trim();
+
+    if (decision === "reject" && reviewNotes.length < 5) {
+      setError("Please provide a rejection reason of at least 5 characters.");
+      return;
+    }
+
     setBusy(id);
     setError("");
+    setSuccess("");
 
     try {
       const r = await authFetch("/api/admin/payments", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, decision }),
+        body: JSON.stringify({
+          id,
+          decision,
+          notes: reviewNotes,
+        }),
       });
 
       const d = await r.json();
+
       if (!r.ok) throw new Error(d.error || "Review failed.");
+
+      setSuccess(
+        decision === "approve"
+          ? "Payment approved."
+          : "Payment rejected and review reason saved.",
+      );
 
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Review failed.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function resolveComplaint(id: string) {
+    const response = (responses[id] || "").trim();
+
+    if (response.length < 5) {
+      setError("Please enter a response of at least 5 characters.");
+      return;
+    }
+
+    setBusy(id);
+    setError("");
+    setSuccess("");
+
+    try {
+      const r = await authFetch("/api/admin/payment-complaints", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, response }),
+      });
+
+      const d = await r.json();
+
+      if (!r.ok) {
+        throw new Error(d.error || "Could not resolve complaint.");
+      }
+
+      setSuccess(
+        d.notificationCreated === false
+          ? "Complaint resolved, but the user notification could not be created."
+          : "Complaint resolved. The user has been notified.",
+      );
+
+      setResponses((current) => ({
+        ...current,
+        [id]: "",
+      }));
+
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not resolve complaint.");
     } finally {
       setBusy("");
     }
@@ -86,6 +192,7 @@ export default function Admin() {
         <Link href="/" className="brand">
           yelebe<span>♥</span>
         </Link>
+
         <span>
           <ShieldCheck size={16} /> Admin review
         </span>
@@ -96,9 +203,9 @@ export default function Admin() {
           <div>
             <div className="eyebrow">OPERATIONS</div>
             <h1>
-              Payment <em>requests.</em>
+              Admin <em>center.</em>
             </h1>
-            <p>Check the receipt before approving a payment.</p>
+            <p>Manage payments and respond to customer complaints.</p>
           </div>
 
           <button className="button button-secondary" onClick={load}>
@@ -107,6 +214,7 @@ export default function Admin() {
         </div>
 
         {error && <p className="error-text">{error}</p>}
+        {success && <p>{success}</p>}
 
         <div className="dash-bottom admin-links">
           <Link href="/admin/experiences">Experiences</Link>
@@ -115,70 +223,214 @@ export default function Admin() {
           <Link href="/admin/settings">Pricing & payment settings</Link>
         </div>
 
-        <div className="experience-list">
-          {items.map((x) => (
-            <article className="experience-row admin-row" key={x.id}>
-              <div className="experience-meta">
-                <h3>{x.email}</h3>
-                <p>
-                  {x.plan} · {x.payerName}
-                </p>
-                <p>Submitted: {new Date(x.createdAt).toLocaleString()}</p>
+        {/* PAYMENT REQUESTS */}
 
-                {x.receiptUrl ? (
-                  <div className="payment-receipt">
-                    <a
-                      href={x.receiptUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <img
-                        src={x.receiptUrl}
-                        alt={`Payment receipt from ${x.email}`}
+        <div style={{ marginTop: "30px" }}>
+          <h2>Payment requests</h2>
+          <p>Check each receipt before approving or rejecting payment.</p>
+
+          {!items.length ? (
+            <p>No payment requests found.</p>
+          ) : (
+            <div className="experience-list">
+              {items.map((x) => (
+                <article className="experience-row admin-row" key={x.id}>
+                  <div className="experience-meta">
+                    <h3>{x.email}</h3>
+
+                    <p>
+                      {x.plan} · {x.payerName}
+                    </p>
+
+                    <p>Submitted: {new Date(x.createdAt).toLocaleString()}</p>
+
+                    {x.receiptUrl ? (
+                      <div className="payment-receipt">
+                        <a
+                          href={x.receiptUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <img
+                            src={x.receiptUrl}
+                            alt={`Payment receipt from ${x.email}`}
+                            style={{
+                              display: "block",
+                              width: "min(100%, 320px)",
+                              maxHeight: "360px",
+                              objectFit: "contain",
+                              marginTop: "12px",
+                              borderRadius: "12px",
+                              border: "1px solid #ddd",
+                              background: "#fff",
+                            }}
+                          />
+
+                          <span>
+                            <ExternalLink size={14} /> Open full receipt
+                          </span>
+                        </a>
+                      </div>
+                    ) : (
+                      <p className="error-text">No receipt image available.</p>
+                    )}
+
+                    {x.status === "pending" && (
+                      <textarea
+                        value={notes[x.id] || ""}
+                        onChange={(e) =>
+                          setNotes((current) => ({
+                            ...current,
+                            [x.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="Review note (required when rejecting)..."
+                        maxLength={500}
+                        rows={2}
                         style={{
                           display: "block",
-                          width: "min(100%, 320px)",
-                          maxHeight: "360px",
-                          objectFit: "contain",
-                          marginTop: "12px",
-                          borderRadius: "12px",
-                          border: "1px solid #ddd",
-                          background: "#fff",
+                          width: "100%",
+                          maxWidth: "500px",
+                          marginTop: "14px",
+                          padding: "12px",
+                          borderRadius: "10px",
                         }}
                       />
-                      <span>
-                        <ExternalLink size={14} /> Open full receipt
-                      </span>
-                    </a>
+                    )}
+
+                    {x.status === "rejected" && x.reviewNotes && (
+                      <p>Rejection reason: {x.reviewNotes}</p>
+                    )}
                   </div>
-                ) : (
-                  <p className="error-text">No receipt image available.</p>
-                )}
-              </div>
 
-              <span className={`status status-${x.status}`}>{x.status}</span>
+                  <span className={`status status-${x.status}`}>
+                    {x.status}
+                  </span>
 
-              {x.status === "pending" && (
-                <>
-                  <button
-                    className="button button-secondary"
-                    disabled={!!busy}
-                    onClick={() => decide(x.id, "reject")}
+                  {x.status === "pending" && (
+                    <>
+                      <button
+                        className="button button-secondary"
+                        disabled={!!busy}
+                        onClick={() => decide(x.id, "reject")}
+                      >
+                        <X size={14} /> Reject
+                      </button>
+
+                      <button
+                        className="button button-primary"
+                        disabled={!!busy || !x.receiptUrl}
+                        onClick={() => decide(x.id, "approve")}
+                      >
+                        <Check size={14} /> Approve
+                      </button>
+                    </>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* CUSTOMER COMPLAINTS */}
+
+        <div style={{ marginTop: "55px" }}>
+          <div className="eyebrow">CUSTOMER SUPPORT</div>
+          <h2>
+            Payment <em>complaints.</em>
+          </h2>
+          <p>Review customer complaints and send a response.</p>
+
+          {!complaints.length ? (
+            <p>No complaints have been submitted.</p>
+          ) : (
+            <div className="experience-list">
+              {complaints.map((c) => (
+                <article
+                  className="experience-row admin-row"
+                  key={c.id}
+                  style={{
+                    display: "block",
+                    padding: "22px",
+                    marginTop: "15px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      gap: "12px",
+                      flexWrap: "wrap",
+                    }}
                   >
-                    <X size={14} /> Reject
-                  </button>
+                    <div>
+                      <h3>{c.email}</h3>
+                      <p>
+                        {c.plan} · {c.payerName}
+                      </p>
+                      <small>
+                        Submitted: {new Date(c.created_at).toLocaleString()}
+                      </small>
+                    </div>
 
-                  <button
-                    className="button button-primary"
-                    disabled={!!busy || !x.receiptUrl}
-                    onClick={() => decide(x.id, "approve")}
-                  >
-                    <Check size={14} /> Approve
-                  </button>
-                </>
-              )}
-            </article>
-          ))}
+                    <span className={`status status-${c.status}`}>
+                      {c.status}
+                    </span>
+                  </div>
+
+                  <div style={{ marginTop: "18px" }}>
+                    <strong>
+                      <MessageSquare size={15} /> Customer complaint
+                    </strong>
+                    <p style={{ lineHeight: 1.7 }}>{c.message}</p>
+                  </div>
+
+                  {c.status === "resolved" ? (
+                    <div style={{ marginTop: "15px" }}>
+                      <strong>Admin response</strong>
+                      <p>{c.admin_response}</p>
+                      {c.reviewed_at && (
+                        <small>
+                          Responded: {new Date(c.reviewed_at).toLocaleString()}
+                        </small>
+                      )}
+                    </div>
+                  ) : (
+                    <div style={{ marginTop: "18px" }}>
+                      <textarea
+                        value={responses[c.id] || ""}
+                        onChange={(e) =>
+                          setResponses((current) => ({
+                            ...current,
+                            [c.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="Write your response to this complaint..."
+                        maxLength={2000}
+                        rows={4}
+                        style={{
+                          display: "block",
+                          width: "100%",
+                          padding: "12px",
+                          borderRadius: "10px",
+                        }}
+                      />
+
+                      <button
+                        className="button button-primary"
+                        disabled={!!busy}
+                        onClick={() => resolveComplaint(c.id)}
+                        style={{ marginTop: "12px" }}
+                      >
+                        <Send size={15} />
+                        {busy === c.id ? "Sending..." : "Send response"}
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </main>
