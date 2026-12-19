@@ -81,7 +81,7 @@ export default function Admin() {
   useEffect(() => {
     let active = true;
 
-    const checkAuth = async () => {
+    async function checkAuth() {
       const { data, error } = await supabaseBrowser().auth.getUser();
 
       if (!active) return;
@@ -92,7 +92,7 @@ export default function Admin() {
       }
 
       await load();
-    };
+    }
 
     void checkAuth();
 
@@ -106,6 +106,20 @@ export default function Admin() {
 
     if (decision === "reject" && reviewNotes.length < 5) {
       setError("Please provide a rejection reason of at least 5 characters.");
+      return;
+    }
+
+    const payment = items.find((x) => x.id === id);
+    const isReapproval = payment?.status === "rejected";
+
+    if (
+      decision === "approve" &&
+      !confirm(
+        isReapproval
+          ? "Reapprove this rejected payment and activate Premium?"
+          : "Approve this payment and activate Premium?",
+      )
+    ) {
       return;
     }
 
@@ -128,12 +142,23 @@ export default function Admin() {
 
       if (!r.ok) throw new Error(d.error || "Review failed.");
 
-      setSuccess(
-        decision === "approve"
-          ? "Payment approved."
-          : "Payment rejected and review reason saved.",
-      );
+      if (decision === "approve") {
+        setSuccess(
+          d.receiptDeleted === false
+            ? "Payment approved and Premium activated, but receipt cleanup failed. Check server logs."
+            : isReapproval
+              ? "Payment reapproved and Premium activated."
+              : "Payment approved and Premium activated.",
+        );
+      } else {
+        setSuccess(
+          d.notificationCreated === false
+            ? "Payment rejected, but the user notification could not be created."
+            : "Payment rejected and review reason saved.",
+        );
+      }
 
+      setNotes((current) => ({ ...current, [id]: "" }));
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Review failed.");
@@ -208,13 +233,17 @@ export default function Admin() {
             <p>Manage payments and respond to customer complaints.</p>
           </div>
 
-          <button className="button button-secondary" onClick={load}>
+          <button
+            className="button button-secondary"
+            onClick={load}
+            disabled={!!busy}
+          >
             <RefreshCw size={15} /> Refresh
           </button>
         </div>
 
         {error && <p className="error-text">{error}</p>}
-        {success && <p>{success}</p>}
+        {success && <p className="success-text">{success}</p>}
 
         <div className="dash-bottom admin-links">
           <Link href="/admin/experiences">Experiences</Link>
@@ -227,7 +256,7 @@ export default function Admin() {
 
         <div style={{ marginTop: "30px" }}>
           <h2>Payment requests</h2>
-          <p>Check each receipt before approving or rejecting payment.</p>
+          <p>Check receipts before approving or rejecting payments.</p>
 
           {!items.length ? (
             <p>No payment requests found.</p>
@@ -265,17 +294,20 @@ export default function Admin() {
                               background: "#fff",
                             }}
                           />
-
                           <span>
                             <ExternalLink size={14} /> Open full receipt
                           </span>
                         </a>
                       </div>
                     ) : (
-                      <p className="error-text">No receipt image available.</p>
+                      <p className="muted-text">
+                        {x.status === "approved"
+                          ? "Receipt deleted after approval."
+                          : "No receipt image available."}
+                      </p>
                     )}
 
-                    {x.status === "pending" && (
+                    {["pending", "rejected"].includes(x.status) && (
                       <textarea
                         value={notes[x.id] || ""}
                         onChange={(e) =>
@@ -307,22 +339,27 @@ export default function Admin() {
                     {x.status}
                   </span>
 
-                  {x.status === "pending" && (
+                  {["pending", "rejected"].includes(x.status) && (
                     <>
-                      <button
-                        className="button button-secondary"
-                        disabled={!!busy}
-                        onClick={() => decide(x.id, "reject")}
-                      >
-                        <X size={14} /> Reject
-                      </button>
+                      {x.status === "pending" && (
+                        <button
+                          className="button button-secondary"
+                          disabled={!!busy}
+                          onClick={() => decide(x.id, "reject")}
+                        >
+                          <X size={14} /> Reject
+                        </button>
+                      )}
 
                       <button
                         className="button button-primary"
-                        disabled={!!busy || !x.receiptUrl}
+                        disabled={
+                          !!busy || (x.status === "pending" && !x.receiptUrl)
+                        }
                         onClick={() => decide(x.id, "approve")}
                       >
-                        <Check size={14} /> Approve
+                        <Check size={14} />
+                        {x.status === "rejected" ? "Reapprove" : "Approve"}
                       </button>
                     </>
                   )}

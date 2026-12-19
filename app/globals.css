@@ -3925,3 +3925,311 @@ textarea:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+.payment-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 20, 35, 0.58);
+  backdrop-filter: blur(6px);
+  animation: paymentFadeIn 0.2s ease;
+}
+
+.payment-modal {
+  width: min(100%, 420px);
+  padding: 32px 26px;
+  border-radius: 20px;
+  background: #fff;
+  color: #1b2a4a;
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.2);
+  animation: paymentPopIn 0.25s ease;
+}
+
+.payment-modal-icon {
+  margin: 0 auto 16px;
+}
+
+.payment-modal-icon.success {
+  color: #16a36a;
+}
+
+.payment-modal-icon.error {
+  color: #dc4545;
+}
+
+.payment-modal h2 {
+  margin: 0 0 10px;
+}
+
+.payment-modal p {
+  margin: 0 0 22px;
+  line-height: 1.6;
+  color: #667085;
+}
+
+@keyframes paymentFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes paymentPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .payment-modal-overlay,
+  .payment-modal {
+    animation: none;
+  }
+}
+
+.dash-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.notification-menu {
+  position: relative;
+}
+
+.notification-bell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(150, 150, 150, 0.2);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.notification-bell:hover {
+  background: rgba(150, 150, 150, 0.1);
+}
+
+.notification-badge {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  background: #d94b58;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.notification-dropdown {
+  position: absolute;
+  z-index: 1000;
+  top: calc(100% + 14px);
+  right: -55px;
+  width: min(390px, calc(100vw - 28px));
+  max-height: min(75vh, 650px);
+  overflow-y: auto;
+  border: 1px solid rgba(150, 150, 150, 0.22);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  color: var(--text, #1b2a4a);
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.16);
+}
+
+.notification-dropdown-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  border-bottom: 1px solid rgba(150, 150, 150, 0.18);
+  background: inherit;
+}
+
+.notification-dropdown-header > div {
+  display: grid;
+  gap: 4px;
+}
+
+.notification-dropdown-header small,
+.notification-item small {
+  color: #8b929f;
+  font-size: 11px;
+}
+
+.notification-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.notification-close:hover {
+  background: rgba(150, 150, 150, 0.12);
+}
+
+.notification-list {
+  display: grid;
+}
+
+.notification-item {
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(150, 150, 150, 0.15);
+}
+
+.notification-item.unread {
+  background: rgba(212, 148, 58, 0.07);
+}
+
+.notification-content {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notification-item-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.notification-item-heading strong {
+  font-size: 13px;
+}
+
+.notification-item-heading span {
+  color: #d4943a;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.notification-content p {
+  margin: 8px 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.notification-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 35px 16px;
+  color: #9299a5;
+}
+
+.notification-empty p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.notification-complaint {
+  margin-top: 13px;
+  padding: 12px;
+  border-radius: 11px;
+  background: rgba(150, 150, 150, 0.08);
+  font-size: 12px;
+}
+
+.notification-rejection {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+.complaint-details > p {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.complaint-status {
+  margin-top: 12px;
+}
+
+.admin-response {
+  margin-top: 12px;
+  padding: 11px;
+  border-left: 3px solid #16a36a;
+  border-radius: 5px;
+  background: rgba(22, 163, 106, 0.08);
+}
+
+.admin-response p {
+  margin-bottom: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.complaint-form textarea {
+  display: block;
+  width: 100%;
+  min-height: 85px;
+  padding: 10px;
+  border: 1px solid rgba(150, 150, 150, 0.3);
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
+}
+
+.complaint-form .button {
+  margin-top: 10px;
+  width: 100%;
+  justify-content: center;
+}
+
+.complaint-form .error-text,
+.complaint-form .success-text {
+  margin: 8px 0 0;
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .dash-nav-actions {
+    gap: 10px;
+  }
+
+  .user-email {
+    display: none;
+  }
+
+  .notification-dropdown {
+    right: -55px;
+  }
+}

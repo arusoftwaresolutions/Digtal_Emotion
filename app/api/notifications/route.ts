@@ -8,7 +8,9 @@ export async function GET(req: NextRequest) {
 
     const { data, error } = await db
       .from("notifications")
-      .select("id, type, title, message, is_read, created_at")
+      .select(
+        "id, type, title, message, is_read, created_at, payment_request_id",
+      )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(30);

@@ -1,4 +1,5 @@
 "use client";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -11,7 +12,9 @@ import {
   LogOut,
   Trash2,
   Bell,
+  X,
 } from "lucide-react";
+
 type Item = {
   id: string;
   title: string;
@@ -21,6 +24,7 @@ type Item = {
   expires_at?: string;
   created_at?: string;
 };
+
 type Notification = {
   id: string;
   type: string;
@@ -28,7 +32,9 @@ type Notification = {
   message: string;
   is_read: boolean;
   created_at: string;
+  payment_request_id?: string | null;
 };
+
 type RejectedPayment = {
   id: string;
   requested_plan: string;
@@ -45,24 +51,33 @@ type Complaint = {
   admin_response: string | null;
   created_at: string;
 };
+
 export default function Dashboard() {
-  const [user, setUser] = useState<any>(null),
-    [items, setItems] = useState<Item[]>([]),
-    [error, setError] = useState(""),
-    [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<any>(null);
+  const [items, setItems] = useState<Item[]>([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [rejectedPayments, setRejectedPayments] = useState<RejectedPayment[]>(
     [],
   );
   const [complaints, setComplaints] = useState<Complaint[]>([]);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+
   const [complaintMessages, setComplaintMessages] = useState<
     Record<string, string>
   >({});
   const [complaintLoading, setComplaintLoading] = useState<string | null>(null);
-  const [complaintError, setComplaintError] = useState("");
-  const [complaintSuccess, setComplaintSuccess] = useState("");
+  const [complaintErrors, setComplaintErrors] = useState<
+    Record<string, string>
+  >({});
+  const [complaintSuccess, setComplaintSuccess] = useState<
+    Record<string, string>
+  >({});
+
   const router = useRouter();
+
   useEffect(() => {
     supabaseBrowser()
       .auth.getUser()
@@ -70,19 +85,24 @@ export default function Dashboard() {
         if (!data.user) router.replace("/login");
         else setUser(data.user);
       });
+
     const {
       data: { subscription },
-    } = supabaseBrowser().auth.onAuthStateChange((_e, s) => {
-      if (!s) router.replace("/login");
-      else setUser(s.user);
+    } = supabaseBrowser().auth.onAuthStateChange((_event, session) => {
+      if (!session) router.replace("/login");
+      else setUser(session.user);
     });
+
     return () => subscription.unsubscribe();
   }, [router]);
+
   async function load() {
     try {
       const r = await authFetch("/api/experiences");
       const d = await r.json();
-      if (!r.ok) throw new Error(d.error);
+
+      if (!r.ok) throw new Error(d.error || "Could not load experiences.");
+
       setItems(d.experiences || []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load experiences.");
@@ -90,18 +110,42 @@ export default function Dashboard() {
       setLoading(false);
     }
   }
+
   async function loadNotifications() {
     try {
       const r = await authFetch("/api/notifications");
       const d = await r.json();
 
-      if (!r.ok) throw new Error(d.error);
+      if (!r.ok) throw new Error(d.error || "Could not load notifications.");
 
       setNotifications(d.notifications || []);
     } catch (e) {
       console.error("Could not load notifications:", e);
     }
   }
+
+  async function loadComplaints() {
+    try {
+      const r = await authFetch("/api/payment-complaints");
+      const d = await r.json();
+
+      if (!r.ok)
+        throw new Error(d.error || "Could not load payment complaints.");
+
+      setComplaints(d.complaints || []);
+      setRejectedPayments(d.rejectedPayments || []);
+    } catch (e) {
+      console.error("Could not load complaints:", e);
+    }
+  }
+
+  useEffect(() => {
+    if (user) {
+      void load();
+      void loadNotifications();
+      void loadComplaints();
+    }
+  }, [user]);
 
   async function markAsRead(id: string) {
     try {
@@ -120,33 +164,22 @@ export default function Dashboard() {
       console.error(e);
     }
   }
-  async function loadComplaints() {
-    try {
-      const r = await authFetch("/api/payment-complaints");
-      const d = await r.json();
-
-      if (!r.ok) throw new Error(d.error);
-
-      setComplaints(d.complaints || []);
-      setRejectedPayments(d.rejectedPayments || []);
-    } catch (e) {
-      console.error("Could not load complaints:", e);
-    }
-  }
 
   async function submitComplaint(paymentRequestId: string) {
     const message = (complaintMessages[paymentRequestId] || "").trim();
 
     if (message.length < 10) {
-      setComplaintError(
-        "Please explain your complaint in at least 10 characters.",
-      );
+      setComplaintErrors((current) => ({
+        ...current,
+        [paymentRequestId]:
+          "Please explain your complaint in at least 10 characters.",
+      }));
       return;
     }
 
     setComplaintLoading(paymentRequestId);
-    setComplaintError("");
-    setComplaintSuccess("");
+    setComplaintErrors((current) => ({ ...current, [paymentRequestId]: "" }));
+    setComplaintSuccess((current) => ({ ...current, [paymentRequestId]: "" }));
 
     try {
       const r = await authFetch("/api/payment-complaints", {
@@ -164,223 +197,217 @@ export default function Dashboard() {
         [paymentRequestId]: "",
       }));
 
-      setComplaintSuccess("Your complaint was submitted successfully.");
+      setComplaintSuccess((current) => ({
+        ...current,
+        [paymentRequestId]: "Your complaint was submitted successfully.",
+      }));
+
       await loadComplaints();
+      await loadNotifications();
     } catch (e) {
-      setComplaintError(
-        e instanceof Error ? e.message : "Could not submit complaint.",
-      );
+      setComplaintErrors((current) => ({
+        ...current,
+        [paymentRequestId]:
+          e instanceof Error ? e.message : "Could not submit complaint.",
+      }));
     } finally {
       setComplaintLoading(null);
     }
   }
-  useEffect(() => {
-    if (user) {
-      void load();
-      void loadNotifications();
-      void loadComplaints();
-    }
-  }, [user]);
+
   async function logout() {
     await supabaseBrowser().auth.signOut();
     router.push("/");
   }
+
   async function remove(id: string) {
     if (!confirm("Delete this experience?")) return;
-    const r = await authFetch(`/api/experiences/${id}`, { method: "DELETE" });
+
+    const r = await authFetch(`/api/experiences/${id}`, {
+      method: "DELETE",
+    });
+
     if (r.ok) await load();
     else setError("Could not delete experience.");
   }
+
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
+
+  function renderComplaint(paymentRequestId: string) {
+    const payment = rejectedPayments.find((p) => p.id === paymentRequestId);
+
+    if (!payment) return null;
+
+    const complaint = complaints.find(
+      (c) => c.payment_request_id === paymentRequestId,
+    );
+
+    return (
+      <div className="notification-complaint">
+        <p className="notification-rejection">
+          <strong>Rejection reason:</strong>{" "}
+          {payment.review_notes || "No reason provided."}
+        </p>
+
+        {complaint ? (
+          <div className="complaint-details">
+            <p>
+              <strong>Your complaint</strong>
+            </p>
+            <p>{complaint.message}</p>
+
+            <p className="complaint-status">
+              Complaint status: <strong>{complaint.status}</strong>
+            </p>
+
+            {complaint.admin_response && (
+              <div className="admin-response">
+                <strong>Admin response</strong>
+                <p>{complaint.admin_response}</p>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="complaint-form">
+            <textarea
+              value={complaintMessages[paymentRequestId] || ""}
+              onChange={(e) =>
+                setComplaintMessages((current) => ({
+                  ...current,
+                  [paymentRequestId]: e.target.value,
+                }))
+              }
+              placeholder="Explain why you believe this payment decision should be reviewed..."
+              maxLength={2000}
+              rows={3}
+            />
+
+            {complaintErrors[paymentRequestId] && (
+              <p className="error-text">{complaintErrors[paymentRequestId]}</p>
+            )}
+
+            {complaintSuccess[paymentRequestId] && (
+              <p className="success-text">
+                {complaintSuccess[paymentRequestId]}
+              </p>
+            )}
+
+            <button
+              className="button button-primary"
+              disabled={complaintLoading === paymentRequestId}
+              onClick={() => submitComplaint(paymentRequestId)}
+            >
+              {complaintLoading === paymentRequestId
+                ? "Submitting..."
+                : "Submit complaint"}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <main className="dashboard-page">
       <header className="dash-nav">
         <Link href="/" className="brand">
           yelebe<span>♥</span>
         </Link>
-        <div>
+
+        <div className="dash-nav-actions">
           <span className="user-email">{user?.email || ""}</span>
+
+          <div className="notification-menu">
+            <button
+              className="notification-bell"
+              aria-label="Notifications"
+              aria-expanded={notificationOpen}
+              onClick={() => {
+                const next = !notificationOpen;
+                setNotificationOpen(next);
+
+                if (next) {
+                  void loadNotifications();
+                  void loadComplaints();
+                }
+              }}
+            >
+              <Bell size={20} />
+
+              {unreadCount > 0 && (
+                <span className="notification-badge">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+            </button>
+
+            {notificationOpen && (
+              <div className="notification-dropdown">
+                <div className="notification-dropdown-header">
+                  <div>
+                    <strong>Notifications</strong>
+                    <small>{unreadCount} unread</small>
+                  </div>
+
+                  <button
+                    className="notification-close"
+                    aria-label="Close notifications"
+                    onClick={() => setNotificationOpen(false)}
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                {!notifications.length ? (
+                  <div className="notification-empty">
+                    <Bell size={25} />
+                    <p>You're all caught up.</p>
+                  </div>
+                ) : (
+                  <div className="notification-list">
+                    {notifications.map((n) => (
+                      <article
+                        key={n.id}
+                        className={`notification-item ${
+                          n.is_read ? "read" : "unread"
+                        }`}
+                      >
+                        <button
+                          className="notification-content"
+                          onClick={() => {
+                            if (!n.is_read) void markAsRead(n.id);
+                          }}
+                        >
+                          <div className="notification-item-heading">
+                            <strong>{n.title}</strong>
+                            {!n.is_read && <span>NEW</span>}
+                          </div>
+
+                          <p>{n.message}</p>
+
+                          <small>
+                            {new Date(n.created_at).toLocaleString()}
+                          </small>
+                        </button>
+
+                        {n.type === "payment_review" &&
+                          n.payment_request_id &&
+                          renderComplaint(n.payment_request_id)}
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           <button className="quiet-button" onClick={logout}>
             <LogOut size={14} /> Sign out
           </button>
         </div>
       </header>
+
       <section className="dash-content">
-        <div
-          style={{
-            marginBottom: "32px",
-            padding: "22px",
-            borderRadius: "18px",
-            border: "1px solid rgba(150,150,150,0.2)",
-            background: "rgba(255,255,255,0.04)",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              marginBottom: "16px",
-            }}
-          >
-            <h2 style={{ display: "flex", alignItems: "center", gap: "9px" }}>
-              <Bell size={19} />
-              Notifications
-            </h2>
-
-            <span>{notifications.filter((n) => !n.is_read).length} unread</span>
-          </div>
-
-          {!notifications.length ? (
-            <p>You don't have any notifications yet.</p>
-          ) : (
-            <div style={{ display: "grid", gap: "12px" }}>
-              {notifications.map((n) => (
-                <article
-                  key={n.id}
-                  style={{
-                    padding: "15px",
-                    borderRadius: "12px",
-                    background: n.is_read
-                      ? "rgba(150,150,150,0.05)"
-                      : "rgba(212,148,58,0.10)",
-                    border: "1px solid rgba(150,150,150,0.15)",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      gap: "12px",
-                    }}
-                  >
-                    <strong>{n.title}</strong>
-
-                    {!n.is_read && (
-                      <span style={{ color: "#D4943A", fontSize: "12px" }}>
-                        NEW
-                      </span>
-                    )}
-                  </div>
-
-                  <p style={{ margin: "9px 0", lineHeight: 1.6 }}>
-                    {n.message}
-                  </p>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      gap: "10px",
-                    }}
-                  >
-                    <small>{new Date(n.created_at).toLocaleString()}</small>
-
-                    {!n.is_read && (
-                      <button
-                        className="quiet-button"
-                        onClick={() => markAsRead(n.id)}
-                      >
-                        Mark as read
-                      </button>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </div>
-        <div style={{ marginBottom: "32px" }}>
-          <h2>Payment complaints</h2>
-          <p>Questions or concerns about a rejected Premium payment?</p>
-
-          {complaintError && <p className="error-text">{complaintError}</p>}
-
-          {complaintSuccess && <p>{complaintSuccess}</p>}
-
-          {rejectedPayments.length === 0 ? (
-            <p>You have no rejected payment requests.</p>
-          ) : (
-            <div style={{ display: "grid", gap: "18px" }}>
-              {rejectedPayments.map((payment) => {
-                const complaint = complaints.find(
-                  (c) => c.payment_request_id === payment.id,
-                );
-
-                return (
-                  <article
-                    key={payment.id}
-                    style={{
-                      padding: "20px",
-                      border: "1px solid rgba(150,150,150,0.2)",
-                      borderRadius: "16px",
-                    }}
-                  >
-                    <strong>
-                      {payment.requested_plan === "premium_yearly"
-                        ? "Yearly Premium"
-                        : "Monthly Premium"}
-                    </strong>
-
-                    <p>
-                      Rejection reason:{" "}
-                      {payment.review_notes || "No reason provided."}
-                    </p>
-
-                    {complaint ? (
-                      <div>
-                        <p>
-                          Complaint status: <strong>{complaint.status}</strong>
-                        </p>
-
-                        <p>Your complaint: {complaint.message}</p>
-
-                        {complaint.admin_response && (
-                          <div>
-                            <strong>Admin response</strong>
-                            <p>{complaint.admin_response}</p>
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div style={{ marginTop: "14px" }}>
-                        <textarea
-                          value={complaintMessages[payment.id] || ""}
-                          onChange={(e) =>
-                            setComplaintMessages((current) => ({
-                              ...current,
-                              [payment.id]: e.target.value,
-                            }))
-                          }
-                          placeholder="Explain why you believe this payment decision should be reviewed..."
-                          maxLength={2000}
-                          rows={4}
-                          style={{
-                            width: "100%",
-                            padding: "12px",
-                            borderRadius: "10px",
-                            resize: "vertical",
-                          }}
-                        />
-
-                        <button
-                          className="button button-primary"
-                          disabled={complaintLoading === payment.id}
-                          onClick={() => submitComplaint(payment.id)}
-                          style={{ marginTop: "10px" }}
-                        >
-                          {complaintLoading === payment.id
-                            ? "Submitting..."
-                            : "Submit complaint"}
-                        </button>
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </div>
         <div className="dash-heading">
           <div>
             <div className="eyebrow">YOUR CREATIVE SPACE</div>
@@ -389,11 +416,14 @@ export default function Dashboard() {
             </h1>
             <p>Every feeling you've turned into something beautiful.</p>
           </div>
+
           <Link className="button button-primary" href="/create">
             <Plus size={17} /> Create a moment
           </Link>
         </div>
+
         {error && <p className="error-text">{error}</p>}
+
         {loading ? (
           <div className="loading-screen">Loading your worlds…</div>
         ) : !items.length ? (
@@ -410,6 +440,7 @@ export default function Dashboard() {
             {items.map((item) => (
               <article className="experience-row" key={item.id}>
                 <div className={`occasion-icon ${item.occasion}`}>✧</div>
+
                 <div className="experience-meta">
                   <h3>{item.title}</h3>
                   <p>
@@ -419,9 +450,11 @@ export default function Dashboard() {
                       : ""}
                   </p>
                 </div>
+
                 <span className={`status status-${item.status}`}>
                   {item.status}
                 </span>
+
                 {item.status === "published" && item.slug ? (
                   <Link
                     className="icon-link"
@@ -435,12 +468,14 @@ export default function Dashboard() {
                     <ArrowUpRight size={18} />
                   </Link>
                 )}
+
                 {item.expires_at && (
                   <span className="expires">
                     <Clock size={13} />
                     {new Date(item.expires_at).toLocaleDateString()}
                   </span>
                 )}
+
                 <button
                   className="icon-link"
                   aria-label="Delete experience"
@@ -452,6 +487,7 @@ export default function Dashboard() {
             ))}
           </div>
         )}
+
         <div className="dash-bottom">
           <Link href="/pricing">Explore Premium</Link>
           <Link href="/account">Account settings</Link>

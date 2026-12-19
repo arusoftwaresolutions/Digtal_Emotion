@@ -64,7 +64,7 @@ export async function PATCH(req: NextRequest) {
 
     const { data: complaint, error: fetchError } = await db
       .from("payment_complaints")
-      .select("id, user_id, status")
+      .select("id, user_id, payment_request_id, status")
       .eq("id", complaintId)
       .maybeSingle();
 
@@ -101,6 +101,7 @@ export async function PATCH(req: NextRequest) {
 
     const { error: notificationError } = await db.from("notifications").insert({
       user_id: complaint.user_id,
+      payment_request_id: complaint.payment_request_id,
       type: "payment_complaint",
       title: "Your payment complaint has been reviewed",
       message: `The admin has responded to your complaint: ${adminResponse}`,

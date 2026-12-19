@@ -4,20 +4,25 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authFetch, supabaseBrowser } from "@/lib/supabase/client";
-import { ArrowLeft, CheckCircle, Upload } from "lucide-react";
+import { ArrowLeft, CheckCircle, Upload, X, XCircle } from "lucide-react";
 
 export default function Upgrade() {
   const router = useRouter();
+
   const [settings, setSettings] = useState<any>(null);
   const [plan, setPlan] = useState("premium_monthly");
   const [payerName, setPayerName] = useState("");
   const [receipt, setReceipt] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+
+  const [modal, setModal] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("plan");
+
     if (requested === "premium_yearly" || requested === "premium_monthly") {
       setPlan(requested);
     }
@@ -29,20 +34,31 @@ export default function Upgrade() {
       });
 
     fetch("/api/admin/settings")
-      .then((r) => r.json())
-      .then((d) => setSettings(d.settings || null))
-      .catch(() => setError("Could not load payment settings."));
+      .then(async (r) => {
+        const d = await r.json();
+        if (!r.ok)
+          throw new Error(d.error || "Could not load payment settings.");
+        setSettings(d.settings || null);
+      })
+      .catch(() => {
+        setModal({
+          type: "error",
+          message: "Could not load payment settings. Please refresh the page.",
+        });
+      });
   }, [router]);
 
   async function submit() {
     if (!payerName.trim() || !receipt) {
-      setError("Enter the payer name and select your payment receipt.");
+      setModal({
+        type: "error",
+        message: "Enter the payer name and select your payment receipt.",
+      });
       return;
     }
 
     setBusy(true);
-    setError("");
-    setMessage("");
+    setModal(null);
 
     try {
       const form = new FormData();
@@ -56,15 +72,28 @@ export default function Upgrade() {
       });
 
       const d = await r.json();
-      if (!r.ok) throw new Error(d.error || "Could not submit request.");
 
-      setMessage(
-        "Receipt submitted. Premium activates only after manual payment approval.",
-      );
-      setPayerName("");
-      setReceipt(null);
+      if (!r.ok) {
+        throw new Error(d.error || "Could not submit your payment receipt.");
+      }
+
+      setModal({
+        type: "success",
+        message:
+          "Your receipt was submitted successfully. Premium will activate after payment approval. Redirecting to your dashboard...",
+      });
+
+      window.setTimeout(() => {
+        router.replace("/dashboard");
+      }, 1800);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not submit request.");
+      setModal({
+        type: "error",
+        message:
+          e instanceof Error
+            ? e.message
+            : "Could not submit your payment receipt. Please try again.",
+      });
     } finally {
       setBusy(false);
     }
@@ -80,6 +109,7 @@ export default function Upgrade() {
 
       <section className="auth-card">
         <div className="eyebrow">PREMIUM ACCESS</div>
+
         <h1>
           More room for
           <br />
@@ -99,7 +129,11 @@ export default function Upgrade() {
         ))}
 
         <label>Subscription</label>
-        <select value={plan} onChange={(e) => setPlan(e.target.value)}>
+        <select
+          value={plan}
+          onChange={(e) => setPlan(e.target.value)}
+          disabled={busy}
+        >
           <option value="premium_monthly">
             Monthly · {settings?.monthly_price_etb ?? "—"} ETB
           </option>
@@ -115,6 +149,7 @@ export default function Upgrade() {
           onChange={(e) => setPayerName(e.target.value)}
           maxLength={80}
           placeholder="Name on payment"
+          disabled={busy}
         />
 
         <label htmlFor="receipt">Payment receipt screenshot</label>
@@ -123,7 +158,9 @@ export default function Upgrade() {
           type="file"
           accept="image/jpeg,image/png,image/webp"
           onChange={(e) => setReceipt(e.target.files?.[0] || null)}
+          disabled={busy}
         />
+
         <p className="muted-text">
           Upload a clear JPG, PNG, or WebP screenshot. Maximum size: 5 MB.
         </p>
@@ -142,17 +179,51 @@ export default function Upgrade() {
           {busy ? "Submitting…" : "Submit receipt for review"}
         </button>
 
-        {error && <p className="error-text">{error}</p>}
-        {message && (
-          <p className="success-text">
-            <CheckCircle size={16} /> {message}
-          </p>
-        )}
-
         <Link href="/pricing" className="back-link">
           <ArrowLeft size={14} /> Back to pricing
         </Link>
       </section>
+
+      {modal && (
+        <div
+          className="payment-modal-overlay"
+          role="presentation"
+          onClick={() => {
+            if (!busy && modal.type === "error") setModal(null);
+          }}
+        >
+          <div
+            className="payment-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-live="assertive"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {modal.type === "success" ? (
+              <CheckCircle className="payment-modal-icon success" size={48} />
+            ) : (
+              <XCircle className="payment-modal-icon error" size={48} />
+            )}
+
+            <h2>
+              {modal.type === "success"
+                ? "Receipt submitted!"
+                : "Submission failed"}
+            </h2>
+
+            <p>{modal.message}</p>
+
+            {modal.type === "error" && (
+              <button
+                className="button button-primary full"
+                onClick={() => setModal(null)}
+              >
+                <X size={16} /> Close
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }

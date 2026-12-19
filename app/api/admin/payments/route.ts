@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, supabaseAdmin, jsonError } from "@/lib/supabase/server";
 
+export const runtime = "nodejs";
+
 export async function GET(req: NextRequest) {
   try {
     await requireAdmin(req);
@@ -41,106 +43,169 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ requests });
   } catch (e) {
-    return jsonError(e, "Unauthorized");
+    return jsonError(e, "Could not load payment requests.");
   }
 }
 
 export async function PATCH(req: NextRequest) {
   try {
     const admin = await requireAdmin(req);
-    const { id, decision, notes } = await req.json();
 
-    if (!id || !["approve", "reject"].includes(decision)) {
-      return NextResponse.json({ error: "Invalid decision." }, { status: 400 });
-    }
-
-    const db = supabaseAdmin();
-    const reviewNotes = String(notes || "")
+    const body = await req.json();
+    const id = body.id;
+    const decision = body.decision;
+    const notes = String(body.notes || "")
       .trim()
       .slice(0, 500);
 
-    // Get the request before reviewing it.
-    const { data: payment, error: fetchError } = await db
+    if (!id || !["approve", "reject"].includes(decision)) {
+      return NextResponse.json(
+        { error: "Invalid payment decision." },
+        { status: 400 },
+      );
+    }
+
+    if (decision === "reject" && notes.length < 5) {
+      return NextResponse.json(
+        {
+          error: "Please provide a rejection reason of at least 5 characters.",
+        },
+        { status: 400 },
+      );
+    }
+
+    const db = supabaseAdmin();
+
+    const { data: payment, error: paymentError } = await db
       .from("payment_requests")
-      .select("id, user_id, requested_plan, status")
+      .select("id, user_id, email, requested_plan, status, receipt_path")
       .eq("id", id)
       .maybeSingle();
 
-    if (fetchError) throw fetchError;
+    if (paymentError) throw paymentError;
 
-    if (!payment || payment.status !== "pending") {
+    if (!payment) {
+      return NextResponse.json(
+        { error: "Payment request not found." },
+        { status: 404 },
+      );
+    }
+
+    if (decision === "approve") {
+      if (!["pending", "rejected"].includes(payment.status)) {
+        return NextResponse.json(
+          { error: "This payment request cannot be approved." },
+          { status: 409 },
+        );
+      }
+
+      const { error: approvalError } = await db.rpc("admin_approve_payment", {
+        p_payment_id: id,
+        p_admin_id: admin.id,
+        p_notes: notes,
+      });
+
+      if (approvalError) throw approvalError;
+
+      // Delete the receipt only after Premium activation succeeds.
+      let receiptDeleted = false;
+
+      if (payment.receipt_path) {
+        const { error: storageError } = await db.storage
+          .from("payment-receipts")
+          .remove([payment.receipt_path]);
+
+        if (!storageError) {
+          const { error: updateError } = await db
+            .from("payment_requests")
+            .update({ receipt_path: null })
+            .eq("id", id);
+
+          if (!updateError) {
+            receiptDeleted = true;
+          } else {
+            console.error(
+              "Receipt was deleted, but receipt_path could not be cleared:",
+              updateError,
+            );
+          }
+        } else {
+          console.error(
+            "Could not delete approved payment receipt:",
+            storageError,
+          );
+        }
+      }
+
+      // Notification failure must not undo an already successful approval.
+      const { error: notificationError } = await db
+        .from("notifications")
+        .insert({
+          user_id: payment.user_id,
+          payment_request_id: payment.id,
+          type: "payment_review",
+          title: "Premium payment approved",
+          message:
+            "Your payment has been approved. Your Premium subscription is now active.",
+        });
+
+      if (notificationError) {
+        console.error(
+          "Could not create approval notification:",
+          notificationError,
+        );
+      }
+
+      return NextResponse.json({
+        ok: true,
+        receiptDeleted,
+        notificationCreated: !notificationError,
+      });
+    }
+
+    // Rejection is allowed only for pending requests.
+    if (payment.status !== "pending") {
+      return NextResponse.json(
+        { error: "Only pending payment requests can be rejected." },
+        { status: 409 },
+      );
+    }
+
+    const { data: rejected, error: rejectError } = await db
+      .from("payment_requests")
+      .update({
+        status: "rejected",
+        reviewed_by: admin.id,
+        reviewed_at: new Date().toISOString(),
+        review_notes: notes,
+      })
+      .eq("id", id)
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
+
+    if (rejectError) throw rejectError;
+
+    if (!rejected) {
       return NextResponse.json(
         { error: "This payment request is no longer pending." },
         { status: 409 },
       );
     }
 
-    // Preserve the existing Premium activation process.
-    if (decision === "approve") {
-      const { error } = await db.rpc("admin_approve_payment", {
-        p_payment_id: id,
-        p_admin_id: admin.id,
-        p_notes: reviewNotes,
-      });
-
-      if (error) throw error;
-    } else {
-      const { data, error } = await db
-        .from("payment_requests")
-        .update({
-          status: "rejected",
-          reviewed_by: admin.id,
-          reviewed_at: new Date().toISOString(),
-          review_notes: reviewNotes,
-        })
-        .eq("id", id)
-        .eq("status", "pending")
-        .select("id")
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (!data) {
-        return NextResponse.json(
-          { error: "This payment request is no longer pending." },
-          { status: 409 },
-        );
-      }
-    }
-
-    // Create a notification for the user.
-    const approved = decision === "approve";
-    const planName =
-      payment.requested_plan === "premium_yearly"
-        ? "Yearly Premium"
-        : "Monthly Premium";
-
-    const title = approved
-      ? "Your Premium payment was approved!"
-      : "Your Premium payment was rejected";
-
-    const message = approved
-      ? `Your ${planName} request has been approved. Your Premium access is now activated.${
-          reviewNotes ? ` Admin note: ${reviewNotes}` : ""
-        }`
-      : `Your ${planName} payment request was rejected.${
-          reviewNotes
-            ? ` Reason: ${reviewNotes}`
-            : " Please contact support if you need clarification."
-        }`;
-
     const { error: notificationError } = await db.from("notifications").insert({
       user_id: payment.user_id,
       payment_request_id: payment.id,
       type: "payment_review",
-      title,
-      message,
+      title: "Premium payment needs review",
+      message: `Your payment request was rejected. Reason: ${notes}`,
     });
 
     if (notificationError) {
-      // The payment decision has already been saved.
-      // Log the notification error separately.
-      console.error("[PAYMENT NOTIFICATION ERROR]", notificationError);
+      console.error(
+        "Could not create rejection notification:",
+        notificationError,
+      );
     }
 
     return NextResponse.json({
@@ -148,6 +213,6 @@ export async function PATCH(req: NextRequest) {
       notificationCreated: !notificationError,
     });
   } catch (e) {
-    return jsonError(e, "Review failed.");
+    return jsonError(e, "Payment review failed.");
   }
 }
