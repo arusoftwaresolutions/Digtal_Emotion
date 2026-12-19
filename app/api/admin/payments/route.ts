@@ -202,3 +202,71 @@ export async function PATCH(req: NextRequest) {
     return jsonError(e, "Payment review failed.");
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  try {
+    await requireAdmin(req);
+
+    const { id } = await req.json();
+
+    if (!id) {
+      return NextResponse.json(
+        { error: "Payment request ID is required." },
+        { status: 400 },
+      );
+    }
+
+    const db = supabaseAdmin();
+
+    const { data: payment, error: fetchError } = await db
+      .from("payment_requests")
+      .select("id, status, receipt_path")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (fetchError) throw fetchError;
+
+    if (!payment) {
+      return NextResponse.json(
+        { error: "Payment request not found." },
+        { status: 404 },
+      );
+    }
+
+    if (payment.status !== "approved") {
+      return NextResponse.json(
+        { error: "Only approved payment requests can be deleted here." },
+        { status: 409 },
+      );
+    }
+
+    if (payment.receipt_path) {
+      const { error: storageError } = await db.storage
+        .from("payment-receipts")
+        .remove([payment.receipt_path]);
+
+      if (storageError) throw storageError;
+    }
+
+    const { data: deleted, error: deleteError } = await db
+      .from("payment_requests")
+      .delete()
+      .eq("id", id)
+      .eq("status", "approved")
+      .select("id")
+      .maybeSingle();
+
+    if (deleteError) throw deleteError;
+
+    if (!deleted) {
+      return NextResponse.json(
+        { error: "The request changed. Refresh and try again." },
+        { status: 409 },
+      );
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    return jsonError(e, "Could not delete payment request.");
+  }
+}

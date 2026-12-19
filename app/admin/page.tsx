@@ -12,6 +12,7 @@ import {
   ExternalLink,
   MessageSquare,
   Send,
+  Trash2,
 } from "lucide-react";
 
 type PaymentRequest = {
@@ -75,6 +76,74 @@ export default function Admin() {
       setComplaints(complaintData.complaints || []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load admin data.");
+    }
+  }
+
+  // DELETE APPROVED PAYMENT REQUEST
+  async function deletePayment(id: string) {
+    if (!confirm("Delete this approved Premium payment request permanently?")) {
+      return;
+    }
+
+    setBusy(id);
+    setError("");
+    setSuccess("");
+
+    try {
+      const r = await authFetch("/api/admin/payments", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+
+      const d = await r.json();
+
+      if (!r.ok) {
+        throw new Error(d.error || "Could not delete payment.");
+      }
+
+      setSuccess("Approved payment request deleted.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not delete payment.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  // DELETE CUSTOMER COMPLAINT AND ADMIN RESPONSE
+  async function deleteComplaint(id: string) {
+    if (
+      !confirm(
+        "Delete this complaint and its saved admin response permanently?",
+      )
+    ) {
+      return;
+    }
+
+    setBusy(id);
+    setError("");
+    setSuccess("");
+
+    try {
+      const r = await authFetch("/api/admin/payment-complaints", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+
+      const d = await r.json();
+
+      if (!r.ok) {
+        throw new Error(d.error || "Could not delete complaint.");
+      }
+
+      setSuccess("Complaint and admin response deleted.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not delete complaint.");
+    } finally {
+      setBusy("");
     }
   }
 
@@ -249,7 +318,7 @@ export default function Admin() {
           <Link href="/admin/experiences">Experiences</Link>
           <Link href="/admin/reports">Reports</Link>
           <Link href="/admin/users">Users</Link>
-          <Link href="/admin/settings">Pricing & payment settings</Link>
+          <Link href="/admin/settings">Pricing &amp; payment settings</Link>
         </div>
 
         {/* PAYMENT REQUESTS */}
@@ -363,6 +432,19 @@ export default function Admin() {
                       </button>
                     </>
                   )}
+
+                  {/* C. DELETE APPROVED PAYMENT */}
+                  {x.status === "approved" && (
+                    <button
+                      className="quiet-button danger-text"
+                      disabled={!!busy}
+                      onClick={() => deletePayment(x.id)}
+                      title="Delete reviewed payment request"
+                    >
+                      <Trash2 size={15} />
+                      {busy === x.id ? "Deleting..." : "Delete"}
+                    </button>
+                  )}
                 </article>
               ))}
             </div>
@@ -464,6 +546,17 @@ export default function Admin() {
                       </button>
                     </div>
                   )}
+
+                  {/* D. DELETE OPEN OR RESOLVED COMPLAINT */}
+                  <button
+                    className="quiet-button danger-text"
+                    disabled={!!busy}
+                    onClick={() => deleteComplaint(c.id)}
+                    style={{ marginTop: "18px" }}
+                  >
+                    <Trash2 size={15} />
+                    {busy === c.id ? "Deleting..." : "Delete complaint"}
+                  </button>
                 </article>
               ))}
             </div>

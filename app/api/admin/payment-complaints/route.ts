@@ -119,3 +119,61 @@ export async function PATCH(req: NextRequest) {
     return jsonError(e, "Could not review complaint.");
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  try {
+    await requireAdmin(req);
+
+    const { id } = await req.json();
+
+    if (!id) {
+      return NextResponse.json(
+        { error: "Complaint ID is required." },
+        { status: 400 },
+      );
+    }
+
+    const db = supabaseAdmin();
+
+    const { data: complaint, error: fetchError } = await db
+      .from("payment_complaints")
+      .select("id, user_id, payment_request_id")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (fetchError) throw fetchError;
+
+    if (!complaint) {
+      return NextResponse.json(
+        { error: "Complaint not found." },
+        { status: 404 },
+      );
+    }
+
+    const { error: deleteError } = await db
+      .from("payment_complaints")
+      .delete()
+      .eq("id", id);
+
+    if (deleteError) throw deleteError;
+
+    // Remove the matching complaint-response notification as well.
+    const { error: notificationError } = await db
+      .from("notifications")
+      .delete()
+      .eq("user_id", complaint.user_id)
+      .eq("payment_request_id", complaint.payment_request_id)
+      .eq("type", "payment_complaint");
+
+    if (notificationError) {
+      console.error(
+        "Could not delete complaint notification:",
+        notificationError,
+      );
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    return jsonError(e, "Could not delete complaint.");
+  }
+}

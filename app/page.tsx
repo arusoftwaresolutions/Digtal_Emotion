@@ -1,3 +1,7 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -78,6 +82,41 @@ const moments = [
 ];
 
 export default function Home() {
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const router = useRouter();
+
+  useEffect(() => {
+    const supabase = supabaseBrowser();
+
+    supabase.auth.getUser().then(({ data }) => {
+      setLoggedIn(!!data.user);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setLoggedIn(!!session?.user);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+
+    const { error } = await supabaseBrowser().auth.signOut();
+
+    setSigningOut(false);
+
+    if (error) {
+      alert("Could not sign out. Please try again.");
+      return;
+    }
+
+    setLoggedIn(false);
+    router.refresh();
+  }
   return (
     <main className="ye-home">
       <div className="announcement">
@@ -466,7 +505,13 @@ export default function Home() {
         <div>
           <Link href="/pricing">Pricing</Link>
           <Link href="/support">Support</Link>
-          <Link href="/login">Sign in</Link>
+          {loggedIn ? (
+            <button className="ye-login" onClick={handleSignOut}>
+              Sign out
+            </button>
+          ) : (
+            <Link href="/login">Sign in</Link>
+          )}
         </div>
         <small>© {new Date().getFullYear()} Yelebe · Made with ♡</small>
       </footer>
