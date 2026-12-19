@@ -107,7 +107,6 @@ export async function PATCH(req: NextRequest) {
 
       if (approvalError) throw approvalError;
 
-      // Delete the receipt only after Premium activation succeeds.
       let receiptDeleted = false;
 
       if (payment.receipt_path) {
@@ -124,20 +123,13 @@ export async function PATCH(req: NextRequest) {
           if (!updateError) {
             receiptDeleted = true;
           } else {
-            console.error(
-              "Receipt was deleted, but receipt_path could not be cleared:",
-              updateError,
-            );
+            console.error("Could not clear receipt_path:", updateError);
           }
         } else {
-          console.error(
-            "Could not delete approved payment receipt:",
-            storageError,
-          );
+          console.error("Could not delete payment receipt:", storageError);
         }
       }
 
-      // Notification failure must not undo an already successful approval.
       const { error: notificationError } = await db
         .from("notifications")
         .insert({
@@ -150,10 +142,7 @@ export async function PATCH(req: NextRequest) {
         });
 
       if (notificationError) {
-        console.error(
-          "Could not create approval notification:",
-          notificationError,
-        );
+        console.error("Approval notification error:", notificationError);
       }
 
       return NextResponse.json({
@@ -163,10 +152,10 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
-    // Rejection is allowed only for pending requests.
-    if (payment.status !== "pending") {
+    // Allow rejection of both pending and previously rejected requests.
+    if (!["pending", "rejected"].includes(payment.status)) {
       return NextResponse.json(
-        { error: "Only pending payment requests can be rejected." },
+        { error: "This payment request cannot be rejected." },
         { status: 409 },
       );
     }
@@ -180,7 +169,7 @@ export async function PATCH(req: NextRequest) {
         review_notes: notes,
       })
       .eq("id", id)
-      .eq("status", "pending")
+      .in("status", ["pending", "rejected"])
       .select("id")
       .maybeSingle();
 
@@ -188,7 +177,7 @@ export async function PATCH(req: NextRequest) {
 
     if (!rejected) {
       return NextResponse.json(
-        { error: "This payment request is no longer pending." },
+        { error: "This payment request has changed. Refresh and try again." },
         { status: 409 },
       );
     }
@@ -202,10 +191,7 @@ export async function PATCH(req: NextRequest) {
     });
 
     if (notificationError) {
-      console.error(
-        "Could not create rejection notification:",
-        notificationError,
-      );
+      console.error("Rejection notification error:", notificationError);
     }
 
     return NextResponse.json({
