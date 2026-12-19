@@ -19,15 +19,25 @@ export default function Login() {
   const [error, setError] = useState("");
   const router = useRouter();
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("mode") === "signup") {
+      setMode("register");
+    }
+
     fetch("/api/admin/settings")
       .then((r) => r.json())
       .then((d) => setPrices(d.settings || null))
       .catch(() => {});
+
     const {
       data: { subscription },
     } = supabaseBrowser().auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") setMode("new-password");
+      if (event === "PASSWORD_RECOVERY") {
+        setMode("new-password");
+      }
     });
+
     return () => subscription.unsubscribe();
   }, []);
   async function submit(e: FormEvent) {

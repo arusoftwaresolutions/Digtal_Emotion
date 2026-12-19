@@ -48,6 +48,7 @@ export default function Admin() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
   const router = useRouter();
 
   async function load() {
@@ -55,8 +56,12 @@ export default function Admin() {
       setError("");
 
       const [paymentResponse, complaintResponse] = await Promise.all([
-        authFetch("/api/admin/payments"),
-        authFetch("/api/admin/payment-complaints"),
+        authFetch("/api/admin/payments", {
+          cache: "no-store",
+        }),
+        authFetch("/api/admin/payment-complaints", {
+          cache: "no-store",
+        }),
       ]);
 
       const paymentData = await paymentResponse.json();
@@ -76,6 +81,18 @@ export default function Admin() {
       setComplaints(complaintData.complaints || []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load admin data.");
+    }
+  }
+
+  async function refreshData() {
+    if (refreshing || busy) return;
+
+    setRefreshing(true);
+
+    try {
+      await load();
+    } finally {
+      setRefreshing(false);
     }
   }
 
@@ -303,11 +320,13 @@ export default function Admin() {
           </div>
 
           <button
+            type="button"
             className="button button-secondary"
-            onClick={load}
-            disabled={!!busy}
+            onClick={() => void refreshData()}
+            disabled={!!busy || refreshing}
           >
-            <RefreshCw size={15} /> Refresh
+            <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} />
+            {refreshing ? "Refreshing..." : "Refresh"}
           </button>
         </div>
 

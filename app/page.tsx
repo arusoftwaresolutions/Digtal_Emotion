@@ -136,9 +136,35 @@ export default function Home() {
           <Link href="/pricing">Pricing</Link>
         </nav>
         <div className="ye-nav-actions">
-          <Link className="ye-login" href="/login">
-            Log in
-          </Link>
+          {loggedIn === null ? (
+            <span className="ye-login">Loading...</span>
+          ) : loggedIn ? (
+            <>
+              <Link className="ye-login" href="/dashboard">
+                Dashboard
+              </Link>
+
+              <button
+                type="button"
+                className="ye-login"
+                onClick={handleSignOut}
+                disabled={signingOut}
+              >
+                {signingOut ? "Signing out..." : "Sign out"}
+              </button>
+            </>
+          ) : (
+            <>
+              <Link className="ye-login" href="/login">
+                Log in
+              </Link>
+
+              <Link className="ye-login" href="/login?mode=signup">
+                Sign up
+              </Link>
+            </>
+          )}
+
           <Link className="ye-nav-cta" href="/create">
             Create a gift <ArrowUpRight size={16} />
           </Link>
@@ -505,12 +531,23 @@ export default function Home() {
         <div>
           <Link href="/pricing">Pricing</Link>
           <Link href="/support">Support</Link>
-          {loggedIn ? (
-            <button className="ye-login" onClick={handleSignOut}>
-              Sign out
-            </button>
+          {loggedIn === null ? null : loggedIn ? (
+            <>
+              <Link href="/dashboard">Dashboard</Link>
+              <button
+                type="button"
+                className="ye-login"
+                onClick={handleSignOut}
+                disabled={signingOut}
+              >
+                {signingOut ? "Signing out..." : "Sign out"}
+              </button>
+            </>
           ) : (
-            <Link href="/login">Sign in</Link>
+            <>
+              <Link href="/login">Log in</Link>
+              <Link href="/login?mode=signup">Sign up</Link>
+            </>
           )}
         </div>
         <small>© {new Date().getFullYear()} Yelebe · Made with ♡</small>

@@ -13,6 +13,7 @@ import {
   Trash2,
   Bell,
   X,
+  Home,
 } from "lucide-react";
 
 type Item = {
@@ -317,6 +318,10 @@ export default function Dashboard() {
         <div className="dash-nav-actions">
           <span className="user-email">{user?.email || ""}</span>
 
+          <Link href="/" className="quiet-button">
+            <Home size={15} />
+            Home
+          </Link>
           <div className="notification-menu">
             <button
               className="notification-bell"
