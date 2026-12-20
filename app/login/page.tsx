@@ -7,11 +7,10 @@ import { Turnstile } from "@marsidev/react-turnstile";
 import { supabaseBrowser, authFetch } from "@/lib/supabase/client";
 import { Heart, Mail, ArrowLeft, Eye, EyeOff } from "lucide-react";
 
-export default function Login() {
-  const [mode, setMode] = useState<
-    "login" | "register" | "reset" | "new-password"
-  >("login");
+type AuthMode = "login" | "register" | "reset" | "new-password";
 
+export default function Login() {
+  const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -21,7 +20,6 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaKey, setCaptchaKey] = useState(0);
 
@@ -60,14 +58,42 @@ export default function Login() {
     return () => subscription.unsubscribe();
   }, []);
 
-  function changeMode(
-    nextMode: "login" | "register" | "reset" | "new-password",
-  ) {
+  function changeMode(nextMode: AuthMode) {
     setMode(nextMode);
     setCaptchaToken("");
     setCaptchaKey((key) => key + 1);
     setError("");
     setNotice("");
+  }
+
+  async function postAuthRequest(
+    endpoint: string,
+    payload: Record<string, string>,
+  ) {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      const retryAfter = Number(result.retryAfter || 0);
+
+      if (response.status === 429 && retryAfter > 0) {
+        const minutes = Math.ceil(retryAfter / 60);
+        throw new Error(
+          `${result.error || "Too many attempts."} Try again in approximately ${minutes} minute(s).`,
+        );
+      }
+
+      throw new Error(result.error || "Request failed. Please try again.");
+    }
+
+    return result;
   }
 
   async function submit(e: FormEvent) {
@@ -95,27 +121,22 @@ export default function Login() {
       }
 
       if (mode === "register") {
-        const { error } = await supabase.auth.signUp({
+        const result = await postAuthRequest("/api/auth/signup", {
           email: email.trim(),
           password,
-          options: {
-            data: {
-              display_name: name.trim(),
-              selected_plan: plan,
-            },
-            emailRedirectTo: `${location.origin}/login`,
-            captchaToken,
-          },
+          name: name.trim(),
+          plan,
+          captchaToken,
         });
 
-        if (error) throw error;
-
-        setNotice(
-          "Account created. Check your email and verify your address before signing in.",
-        );
-
         setPassword("");
-        changeMode("login");
+        setMode("login");
+        setCaptchaToken("");
+        setCaptchaKey((key) => key + 1);
+        setNotice(
+          result.message ||
+            "Account created. Check your email and verify your address before signing in.",
+        );
       } else if (mode === "login") {
         const { data, error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
@@ -129,7 +150,6 @@ export default function Login() {
 
         if (!data.user.email_confirmed_at) {
           await supabase.auth.signOut();
-
           throw new Error("Please verify your email before signing in.");
         }
 
@@ -151,17 +171,14 @@ export default function Login() {
           router.push("/dashboard");
         }
       } else if (mode === "reset") {
-        const { error } = await supabase.auth.resetPasswordForEmail(
-          email.trim(),
-          {
-            redirectTo: `${location.origin}/login`,
-            captchaToken,
-          },
+        const result = await postAuthRequest("/api/auth/reset-password", {
+          email: email.trim(),
+          captchaToken,
+        });
+
+        setNotice(
+          result.message || "Password reset email sent if the account exists.",
         );
-
-        if (error) throw error;
-
-        setNotice("Password reset email sent.");
       } else {
         const { error } = await supabase.auth.updateUser({
           password,
@@ -172,7 +189,7 @@ export default function Login() {
         setNotice("Password updated. Sign in with your new password.");
 
         setPassword("");
-        changeMode("login");
+        setMode("login");
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Authentication failed.");
