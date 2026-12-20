@@ -6,49 +6,112 @@ import { useRouter } from "next/navigation";
 import { authFetch, supabaseBrowser } from "@/lib/supabase/client";
 import { ArrowLeft, CheckCircle, Upload, X, XCircle } from "lucide-react";
 
+type Plan = "premium_monthly" | "premium_yearly";
+
+type PaymentMethod = {
+  name: string;
+  instructions: string;
+};
+
+type PaymentSettings = {
+  monthly_price_etb: number | null;
+  yearly_price_etb: number | null;
+  payment_methods: PaymentMethod[];
+};
+
+type ModalState = {
+  type: "success" | "error";
+  message: string;
+} | null;
+
 export default function Upgrade() {
   const router = useRouter();
 
-  const [settings, setSettings] = useState<any>(null);
-  const [plan, setPlan] = useState("premium_monthly");
+  const [settings, setSettings] = useState<PaymentSettings | null>(null);
+  const [settingsLoading, setSettingsLoading] = useState(true);
+  const [plan, setPlan] = useState<Plan>("premium_monthly");
   const [payerName, setPayerName] = useState("");
   const [receipt, setReceipt] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const [modal, setModal] = useState<{
-    type: "success" | "error";
-    message: string;
-  } | null>(null);
+  const [modal, setModal] = useState<ModalState>(null);
 
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("plan");
+    let active = true;
 
-    if (requested === "premium_yearly" || requested === "premium_monthly") {
-      setPlan(requested);
+    async function initialize() {
+      const requested = new URLSearchParams(window.location.search).get("plan");
+
+      if (requested === "premium_yearly" || requested === "premium_monthly") {
+        setPlan(requested);
+      }
+
+      try {
+        const { data } = await supabaseBrowser().auth.getUser();
+
+        if (!data.user) {
+          router.replace("/login");
+          return;
+        }
+
+        const response = await fetch("/api/payment-settings", {
+          cache: "no-store",
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || "Could not load payment settings.");
+        }
+
+        if (active) {
+          setSettings(result.settings as PaymentSettings);
+        }
+      } catch (error) {
+        if (active) {
+          setModal({
+            type: "error",
+            message:
+              error instanceof Error
+                ? error.message
+                : "Could not load payment settings. Please refresh the page.",
+          });
+        }
+      } finally {
+        if (active) {
+          setSettingsLoading(false);
+        }
+      }
     }
 
-    supabaseBrowser()
-      .auth.getUser()
-      .then(({ data }) => {
-        if (!data.user) router.replace("/login");
-      });
+    initialize();
 
-    fetch("/api/admin/settings")
-      .then(async (r) => {
-        const d = await r.json();
-        if (!r.ok)
-          throw new Error(d.error || "Could not load payment settings.");
-        setSettings(d.settings || null);
-      })
-      .catch(() => {
-        setModal({
-          type: "error",
-          message: "Could not load payment settings. Please refresh the page.",
-        });
-      });
+    return () => {
+      active = false;
+    };
   }, [router]);
 
+  const selectedPrice =
+    plan === "premium_monthly"
+      ? settings?.monthly_price_etb
+      : settings?.yearly_price_etb;
+
+  const priceConfigured =
+    typeof selectedPrice === "number" &&
+    Number.isFinite(selectedPrice) &&
+    selectedPrice >= 0;
+
+  const methods = settings?.payment_methods ?? [];
+
   async function submit() {
+    if (!settings || !priceConfigured) {
+      setModal({
+        type: "error",
+        message:
+          "The selected subscription price is not configured. Please contact the administrator.",
+      });
+      return;
+    }
+
     if (!payerName.trim() || !receipt) {
       setModal({
         type: "error",
@@ -66,15 +129,17 @@ export default function Upgrade() {
       form.append("payerName", payerName.trim());
       form.append("receipt", receipt);
 
-      const r = await authFetch("/api/payments/request", {
+      const response = await authFetch("/api/payments/request", {
         method: "POST",
         body: form,
       });
 
-      const d = await r.json();
+      const result = await response.json();
 
-      if (!r.ok) {
-        throw new Error(d.error || "Could not submit your payment receipt.");
+      if (!response.ok) {
+        throw new Error(
+          result.error || "Could not submit your payment receipt.",
+        );
       }
 
       setModal({
@@ -86,20 +151,18 @@ export default function Upgrade() {
       window.setTimeout(() => {
         router.replace("/dashboard");
       }, 1800);
-    } catch (e) {
+    } catch (error) {
       setModal({
         type: "error",
         message:
-          e instanceof Error
-            ? e.message
+          error instanceof Error
+            ? error.message
             : "Could not submit your payment receipt. Please try again.",
       });
     } finally {
       setBusy(false);
     }
   }
-
-  const methods = settings?.payment_methods || [];
 
   return (
     <main className="auth-page">
@@ -121,24 +184,46 @@ export default function Upgrade() {
           your payment.
         </p>
 
-        {methods.map((m: any) => (
-          <div className="payment-method" key={m.name}>
-            <b>{m.name}</b>
-            <p>{m.instructions}</p>
-          </div>
-        ))}
+        {settingsLoading ? (
+          <p className="muted-text">Loading payment instructions...</p>
+        ) : settings ? (
+          methods.length > 0 ? (
+            methods.map((method, index) => (
+              <div className="payment-method" key={`${method.name}-${index}`}>
+                <b>{method.name}</b>
+                <p>{method.instructions}</p>
+              </div>
+            ))
+          ) : (
+            <p className="muted-text">
+              Payment methods have not been configured yet. Please contact the
+              administrator.
+            </p>
+          )
+        ) : (
+          <p className="muted-text">
+            Payment settings are unavailable. Please refresh the page.
+          </p>
+        )}
 
-        <label>Subscription</label>
+        <label htmlFor="subscription">Subscription</label>
         <select
+          id="subscription"
           value={plan}
-          onChange={(e) => setPlan(e.target.value)}
-          disabled={busy}
+          onChange={(event) => setPlan(event.target.value as Plan)}
+          disabled={busy || settingsLoading || !settings}
         >
           <option value="premium_monthly">
-            Monthly · {settings?.monthly_price_etb ?? "—"} ETB
+            Monthly ·{" "}
+            {settings?.monthly_price_etb != null
+              ? `${settings.monthly_price_etb.toLocaleString()} ETB`
+              : "Not configured"}
           </option>
           <option value="premium_yearly">
-            Yearly · {settings?.yearly_price_etb ?? "—"} ETB
+            Yearly ·{" "}
+            {settings?.yearly_price_etb != null
+              ? `${settings.yearly_price_etb.toLocaleString()} ETB`
+              : "Not configured"}
           </option>
         </select>
 
@@ -146,7 +231,7 @@ export default function Upgrade() {
         <input
           id="payer"
           value={payerName}
-          onChange={(e) => setPayerName(e.target.value)}
+          onChange={(event) => setPayerName(event.target.value)}
           maxLength={80}
           placeholder="Name on payment"
           disabled={busy}
@@ -157,7 +242,7 @@ export default function Upgrade() {
           id="receipt"
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          onChange={(e) => setReceipt(e.target.files?.[0] || null)}
+          onChange={(event) => setReceipt(event.target.files?.[0] || null)}
           disabled={busy}
         />
 
@@ -173,10 +258,22 @@ export default function Upgrade() {
 
         <button
           className="button button-primary full"
-          disabled={busy || !payerName.trim() || !receipt}
+          disabled={
+            busy ||
+            settingsLoading ||
+            !settings ||
+            !priceConfigured ||
+            methods.length === 0 ||
+            !payerName.trim() ||
+            !receipt
+          }
           onClick={submit}
         >
-          {busy ? "Submitting…" : "Submit receipt for review"}
+          {busy
+            ? "Submitting…"
+            : settingsLoading
+              ? "Loading payment settings..."
+              : "Submit receipt for review"}
         </button>
 
         <Link href="/pricing" className="back-link">
@@ -189,7 +286,9 @@ export default function Upgrade() {
           className="payment-modal-overlay"
           role="presentation"
           onClick={() => {
-            if (!busy && modal.type === "error") setModal(null);
+            if (!busy && modal.type === "error") {
+              setModal(null);
+            }
           }}
         >
           <div
@@ -197,7 +296,7 @@ export default function Upgrade() {
             role="alertdialog"
             aria-modal="true"
             aria-live="assertive"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
           >
             {modal.type === "success" ? (
               <CheckCircle className="payment-modal-icon success" size={48} />

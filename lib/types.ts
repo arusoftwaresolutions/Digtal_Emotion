@@ -4,10 +4,15 @@ export const OCCASIONS = [
   "friendship",
   "apology",
   "congratulations",
+  "graduation",
+  "appreciation",
+  "proposal",
   "memory",
   "other",
 ] as const;
+
 export type Occasion = (typeof OCCASIONS)[number];
+
 export type Photo = {
   id: string;
   path: string;
@@ -15,6 +20,7 @@ export type Photo = {
   caption: string;
   alt: string;
 };
+
 export type ExperienceContent = {
   version: 1;
   language: "en" | "am";
@@ -26,8 +32,13 @@ export type ExperienceContent = {
   closing: string;
   theme: "midnight" | "sunshine" | "rose" | "forest";
   photos: Photo[];
-  effects: { floatingPhotos: boolean; confetti: boolean; musicUrl?: string };
+  effects: {
+    floatingPhotos: boolean;
+    confetti: boolean;
+    musicUrl?: string;
+  };
 };
+
 export const DEFAULT_CONTENT: ExperienceContent = {
   version: 1,
   language: "en",
@@ -40,5 +51,8 @@ export const DEFAULT_CONTENT: ExperienceContent = {
   closing: "Made with love, on Yelebe.",
   theme: "midnight",
   photos: [],
-  effects: { floatingPhotos: true, confetti: true },
+  effects: {
+    floatingPhotos: true,
+    confetti: true,
+  },
 };

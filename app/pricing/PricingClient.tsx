@@ -10,25 +10,63 @@ type Props = {
   yearlyPrice: number | null;
 };
 
+type AccountData = {
+  plan: "free" | "premium";
+  premiumUntil: string | null;
+  email?: string;
+  displayName?: string | null;
+  emailVerified?: boolean;
+  premiumStartedAt?: string | null;
+};
+
 export default function PricingClient({ monthlyPrice, yearlyPrice }: Props) {
-  const [account, setAccount] = useState<any>(null);
+  const [account, setAccount] = useState<AccountData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    authFetch("/api/account")
-      .then(async (r) => {
-        if (!r.ok) return;
-        const data = await r.json();
-        setAccount(data);
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false));
+    let active = true;
+
+    async function loadAccount() {
+      try {
+        const response = await authFetch("/api/account");
+
+        if (!response.ok) return;
+
+        const data: AccountData = await response.json();
+
+        if (active) {
+          setAccount(data);
+        }
+      } catch (error) {
+        console.error("Failed to load account:", error);
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadAccount();
+
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const premiumExpiry = account?.premiumUntil
+    ? new Date(account.premiumUntil)
+    : null;
 
   const premiumActive =
     account?.plan === "premium" &&
-    account?.premiumUntil &&
-    new Date(account.premiumUntil).getTime() > Date.now();
+    premiumExpiry !== null &&
+    !Number.isNaN(premiumExpiry.getTime()) &&
+    premiumExpiry.getTime() > Date.now();
+
+  const formatPrice = (price: number | null) =>
+    price !== null && Number.isFinite(price)
+      ? `${price.toLocaleString()} ETB`
+      : "Not configured";
 
   return (
     <main className="pricing-page">
@@ -62,8 +100,8 @@ export default function PricingClient({ monthlyPrice, yearlyPrice }: Props) {
               <strong>Your Premium subscription is active.</strong>
               <p>
                 You already have access to Premium until{" "}
-                {new Date(account.premiumUntil).toLocaleString()}. You don't
-                need to purchase another subscription.
+                {premiumExpiry?.toLocaleString()}. You don't need to purchase
+                another subscription.
               </p>
             </div>
           </div>
@@ -83,11 +121,11 @@ export default function PricingClient({ monthlyPrice, yearlyPrice }: Props) {
                 "All core occasions and themes",
                 "Yelebe branding",
                 "Up to 7 days online",
-                "No photo uploads",
-              ].map((x) => (
-                <li key={x}>
+                "No personal photo uploads",
+              ].map((feature) => (
+                <li key={feature}>
                   <Check size={15} />
-                  {x}
+                  {feature}
                 </li>
               ))}
             </ul>
@@ -104,7 +142,7 @@ export default function PricingClient({ monthlyPrice, yearlyPrice }: Props) {
             <span>PREMIUM</span>
 
             <h2>
-              {monthlyPrice ?? "—"} ETB <small>/ month</small>
+              {formatPrice(monthlyPrice)} <small>/ month</small>
             </h2>
 
             <p>For people who want the whole creative canvas.</p>
@@ -115,18 +153,18 @@ export default function PricingClient({ monthlyPrice, yearlyPrice }: Props) {
                 "AI-assisted custom experiences",
                 "Advanced motion and visual effects",
                 "Up to 30 days online",
-                "Personal photo gallery (up to 12 photos)",
+                "Personal photo galleries",
                 "Background audio",
                 "Premium ends automatically after the selected term",
-              ].map((x) => (
-                <li key={x}>
+              ].map((feature) => (
+                <li key={feature}>
                   <Check size={15} />
-                  {x}
+                  {feature}
                 </li>
               ))}
             </ul>
 
-            <p>Yearly: {yearlyPrice ?? "—"} ETB</p>
+            <p>Yearly: {formatPrice(yearlyPrice)}</p>
 
             {loading ? (
               <button className="button button-primary full" disabled>

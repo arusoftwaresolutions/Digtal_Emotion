@@ -1,13 +1,17 @@
 "use client";
+
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Turnstile } from "@marsidev/react-turnstile";
 import { supabaseBrowser, authFetch } from "@/lib/supabase/client";
 import { Heart, Mail, ArrowLeft, Eye, EyeOff } from "lucide-react";
+
 export default function Login() {
   const [mode, setMode] = useState<
     "login" | "register" | "reset" | "new-password"
   >("login");
+
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -17,7 +21,19 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaKey, setCaptchaKey] = useState(0);
+
   const router = useRouter();
+
+  const captchaSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
+
+  const requiresCaptcha =
+    mode === "login" || mode === "register" || mode === "reset";
+
+  const captchaReady = Boolean(captchaToken);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
 
@@ -35,78 +51,154 @@ export default function Login() {
     } = supabaseBrowser().auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
         setMode("new-password");
+        setCaptchaToken("");
+        setError("");
+        setNotice("");
       }
     });
 
     return () => subscription.unsubscribe();
   }, []);
+
+  function changeMode(
+    nextMode: "login" | "register" | "reset" | "new-password",
+  ) {
+    setMode(nextMode);
+    setCaptchaToken("");
+    setCaptchaKey((key) => key + 1);
+    setError("");
+    setNotice("");
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
+
     setBusy(true);
     setError("");
     setNotice("");
+
     const supabase = supabaseBrowser();
+
     try {
+      if (requiresCaptcha) {
+        if (!captchaSiteKey) {
+          throw new Error(
+            "Security verification is not configured. Please try again later.",
+          );
+        }
+
+        if (!captchaToken) {
+          throw new Error(
+            "Please complete the security verification before continuing.",
+          );
+        }
+      }
+
       if (mode === "register") {
         const { error } = await supabase.auth.signUp({
-          email,
+          email: email.trim(),
           password,
           options: {
-            data: { display_name: name.trim(), selected_plan: plan },
+            data: {
+              display_name: name.trim(),
+              selected_plan: plan,
+            },
             emailRedirectTo: `${location.origin}/login`,
+            captchaToken,
           },
         });
+
         if (error) throw error;
-        setNotice("Account created. Verify your email, then sign in.");
-        setMode("login");
+
+        setNotice(
+          "Account created. Check your email and verify your address before signing in.",
+        );
+
+        setPassword("");
+        changeMode("login");
       } else if (mode === "login") {
         const { data, error } = await supabase.auth.signInWithPassword({
-          email,
+          email: email.trim(),
           password,
+          options: {
+            captchaToken,
+          },
         });
+
         if (error) throw error;
+
         if (!data.user.email_confirmed_at) {
           await supabase.auth.signOut();
+
           throw new Error("Please verify your email before signing in.");
         }
+
         const chosen = String(data.user.user_metadata?.selected_plan || "free");
+
         const profileResponse = await authFetch("/api/account");
+
         const profile = profileResponse.ok
           ? await profileResponse.json()
           : { plan: "free" };
+
         if (chosen.startsWith("premium") && profile.plan !== "premium") {
-          await supabase.auth.updateUser({ data: { selected_plan: "free" } });
+          await supabase.auth.updateUser({
+            data: { selected_plan: "free" },
+          });
+
           router.push(`/upgrade?plan=${chosen}`);
-        } else router.push("/dashboard");
+        } else {
+          router.push("/dashboard");
+        }
       } else if (mode === "reset") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${location.origin}/login`,
-        });
+        const { error } = await supabase.auth.resetPasswordForEmail(
+          email.trim(),
+          {
+            redirectTo: `${location.origin}/login`,
+            captchaToken,
+          },
+        );
+
         if (error) throw error;
+
         setNotice("Password reset email sent.");
       } else {
-        const { error } = await supabase.auth.updateUser({ password });
+        const { error } = await supabase.auth.updateUser({
+          password,
+        });
+
         if (error) throw error;
+
         setNotice("Password updated. Sign in with your new password.");
+
         setPassword("");
-        setMode("login");
+        changeMode("login");
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Authentication failed.");
     } finally {
       setBusy(false);
+
+      if (requiresCaptcha) {
+        setCaptchaToken("");
+        setCaptchaKey((key) => key + 1);
+      }
     }
   }
+
   return (
     <main className="auth-page">
       <Link href="/" className="brand auth-brand">
         yelebe<span>♥</span>
       </Link>
+
       <div className="auth-card">
         <div className="auth-icon">
           <Heart />
         </div>
+
         <div className="eyebrow">YOUR CREATIVE SPACE</div>
+
         <h1>
           {mode === "register"
             ? "Make your account."
@@ -116,6 +208,7 @@ export default function Login() {
                 ? "Choose a new password."
                 : "Reset your password."}
           <br />
+
           <em>
             {mode === "register"
               ? "Make a little magic."
@@ -126,6 +219,7 @@ export default function Login() {
                   : "We can help."}
           </em>
         </h1>
+
         <p>
           {mode === "register"
             ? "Choose your plan and create an account. Premium starts only after payment is reviewed."
@@ -135,10 +229,12 @@ export default function Login() {
                 ? "Choose a strong password for your account."
                 : "Enter your email and we will send a reset link."}
         </p>
+
         <form onSubmit={submit}>
           {mode === "register" && (
             <>
               <label htmlFor="name">Your name</label>
+
               <input
                 id="name"
                 value={name}
@@ -147,7 +243,9 @@ export default function Login() {
                 required
                 placeholder="Your name"
               />
+
               <label>Choose your plan</label>
+
               <div className="plan-choice">
                 <label>
                   <input
@@ -158,6 +256,7 @@ export default function Login() {
                   />{" "}
                   Free · 0 ETB · no photos
                 </label>
+
                 <label>
                   <input
                     type="radio"
@@ -168,6 +267,7 @@ export default function Login() {
                   Premium monthly · {prices?.monthly_price_etb ?? "—"} ETB /
                   month
                 </label>
+
                 <label>
                   <input
                     type="radio"
@@ -180,7 +280,9 @@ export default function Login() {
               </div>
             </>
           )}
+
           <label htmlFor="email">Email address</label>
+
           <input
             id="email"
             type="email"
@@ -189,11 +291,13 @@ export default function Login() {
             required
             placeholder="you@example.com"
           />
+
           {mode !== "reset" && (
             <>
               <label htmlFor="password">
                 {mode === "new-password" ? "New password" : "Password"}
               </label>
+
               <div className="password-field">
                 <input
                   id="password"
@@ -204,6 +308,7 @@ export default function Login() {
                   required
                   placeholder="At least 8 characters"
                 />
+
                 <button
                   type="button"
                   onClick={() => setShow(!show)}
@@ -214,7 +319,38 @@ export default function Login() {
               </div>
             </>
           )}
-          <button className="button button-primary full" disabled={busy}>
+
+          {requiresCaptcha && (
+            <div className="captcha-container">
+              <label>Security verification</label>
+
+              {captchaSiteKey ? (
+                <Turnstile
+                  key={captchaKey}
+                  siteKey={captchaSiteKey}
+                  onSuccess={(token) => setCaptchaToken(token)}
+                  onExpire={() => setCaptchaToken("")}
+                  onError={() => {
+                    setCaptchaToken("");
+                    setError(
+                      "Security verification failed. Please refresh the challenge and try again.",
+                    );
+                  }}
+                />
+              ) : (
+                <p className="error-text">
+                  Security verification is not configured.
+                </p>
+              )}
+            </div>
+          )}
+
+          <button
+            className="button button-primary full"
+            disabled={
+              busy || (requiresCaptcha && (!captchaReady || !captchaSiteKey))
+            }
+          >
             {busy
               ? "Please wait…"
               : mode === "register"
@@ -227,34 +363,39 @@ export default function Login() {
             <Mail size={16} />
           </button>
         </form>
+
         {error && <p className="error-text">{error}</p>}
         {notice && <p className="success-text">{notice}</p>}
+
         <div className="auth-switch">
           {mode === "register" ? (
             <>
               Already have an account?{" "}
-              <button onClick={() => setMode("login")}>Sign in</button>
+              <button onClick={() => changeMode("login")}>Sign in</button>
             </>
           ) : mode === "login" ? (
             <>
               New to Yelebe?{" "}
-              <button onClick={() => setMode("register")}>
+              <button onClick={() => changeMode("register")}>
                 Create an account
               </button>
             </>
           ) : (
-            <button onClick={() => setMode("login")}>Back to sign in</button>
+            <button onClick={() => changeMode("login")}>Back to sign in</button>
           )}
         </div>
+
         {mode === "login" && (
-          <button className="quiet-button" onClick={() => setMode("reset")}>
+          <button className="quiet-button" onClick={() => changeMode("reset")}>
             Forgot password?
           </button>
         )}
+
         <Link href="/" className="back-link">
           <ArrowLeft size={14} /> Back to Yelebe
         </Link>
       </div>
+
       <p className="auth-foot">Made for the people who matter. ♡</p>
     </main>
   );

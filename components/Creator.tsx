@@ -1,4 +1,5 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -10,6 +11,7 @@ import {
   OCCASIONS,
 } from "@/lib/types";
 import RecipientExperience from "./RecipientExperience";
+import ExperienceSelector from "./ExperienceSelector";
 import {
   ArrowLeft,
   ImagePlus,
@@ -21,80 +23,239 @@ import {
   LoaderCircle,
   Sparkles,
   Check,
+  LockKeyhole,
+  Heart,
 } from "lucide-react";
+
 const labels: Record<Occasion, string> = {
   birthday: "Birthday",
   love: "Love",
   friendship: "Friendship",
   apology: "Apology",
   congratulations: "Congratulations",
+  graduation: "Graduation",
+  appreciation: "Appreciation",
+  proposal: "Proposal",
   memory: "Memories",
-  other: "Something else",
+  other: "Something special",
 };
-const themes: Record<Occasion, ExperienceContent["theme"]> = {
-  birthday: "sunshine",
-  love: "rose",
-  friendship: "forest",
-  apology: "midnight",
-  congratulations: "sunshine",
-  memory: "forest",
-  other: "midnight",
+
+const occasionGuidance: Record<
+  Occasion,
+  {
+    heading: string;
+    description: string;
+    messagePlaceholder: string;
+    aiPlaceholder: string;
+  }
+> = {
+  birthday: {
+    heading: "Celebrate their special day",
+    description:
+      "Create a personal birthday mini-website that makes them feel celebrated, remembered, and appreciated.",
+    messagePlaceholder:
+      "Share your birthday wishes, favorite memories, and everything you want them to feel on their special day...",
+    aiPlaceholder:
+      "Tell us about the person, what makes them special, and the birthday feeling you want to create...",
+  },
+  love: {
+    heading: "Express what is in your heart",
+    description:
+      "Build a personal experience that communicates your feelings through meaningful words and a memorable reveal.",
+    messagePlaceholder:
+      "Write what this person means to you, what you admire about them, and what you want them to understand...",
+    aiPlaceholder:
+      "Describe your feelings, your relationship, and what you have always wanted to tell them...",
+  },
+  friendship: {
+    heading: "Celebrate your friendship",
+    description:
+      "Create a meaningful experience around your friendship, shared memories, laughter, and appreciation.",
+    messagePlaceholder:
+      "Write about your friendship, unforgettable moments, inside jokes, and why you value this person...",
+    aiPlaceholder:
+      "Tell us about your friendship, your favorite memories, and what makes this person a special friend...",
+  },
+  apology: {
+    heading: "Make your apology meaningful",
+    description:
+      "Create a thoughtful experience that communicates sincerity, responsibility, and your wish to make things right.",
+    messagePlaceholder:
+      "Express what happened, acknowledge their feelings, and explain what you genuinely want them to understand...",
+    aiPlaceholder:
+      "Explain what happened, what you regret, and what you want to communicate sincerely...",
+  },
+  congratulations: {
+    heading: "Celebrate their achievement",
+    description:
+      "Build an experience that recognizes their success and reminds them how proud you are.",
+    messagePlaceholder:
+      "Tell them why their achievement matters, how proud you are, and what you wish for their future...",
+    aiPlaceholder:
+      "Describe their achievement, your connection to them, and why you are proud of them...",
+  },
+  graduation: {
+    heading: "Celebrate a new chapter",
+    description:
+      "Create a graduation experience that recognizes their hard work, celebrates their journey, and looks ahead to what comes next.",
+    messagePlaceholder:
+      "Write about their journey, the challenges they overcame, their achievement, and your wishes for their future...",
+    aiPlaceholder:
+      "Tell us about the graduate, their journey, what they accomplished, and the future you wish for them...",
+  },
+  appreciation: {
+    heading: "Let them know they matter",
+    description:
+      "Create a personal experience that communicates genuine gratitude for someone's presence, kindness, and impact.",
+    messagePlaceholder:
+      "Tell them what you appreciate, the difference they have made, and why you are grateful to have them in your life...",
+    aiPlaceholder:
+      "Describe what this person has done, what you appreciate about them, and why you want to thank them...",
+  },
+  proposal: {
+    heading: "Create a moment they will remember",
+    description:
+      "Build a personal and meaningful experience that leads to your special question and gives the moment room to unfold.",
+    messagePlaceholder:
+      "Write about your feelings, what this person means to you, and why you want to take this step together...",
+    aiPlaceholder:
+      "Describe your relationship, your feelings, and the kind of meaningful proposal moment you want to create...",
+  },
+  memory: {
+    heading: "Bring meaningful memories together",
+    description:
+      "Create a personal journey through moments, stories, and memories that deserve to be remembered.",
+    messagePlaceholder:
+      "Share the memories, experiences, and little moments that you never want to forget...",
+    aiPlaceholder:
+      "Describe the memories you share, the moments that matter, and the feeling you want to bring back...",
+  },
+  other: {
+    heading: "Create something meaningful",
+    description:
+      "Build a personal mini-website around your own idea, feelings, and the message you want someone to experience.",
+    messagePlaceholder: "Write anything you want this person to know...",
+    aiPlaceholder:
+      "Describe your idea, the person receiving it, and what you want them to experience...",
+  },
 };
+
+const visualMoods: Record<
+  ExperienceContent["theme"],
+  { name: string; description: string }
+> = {
+  rose: {
+    name: "Romantic and warm",
+    description:
+      "Soft romantic colors and an intimate atmosphere for heartfelt moments.",
+  },
+  sunshine: {
+    name: "Bright and joyful",
+    description:
+      "Warm, uplifting colors and an energetic atmosphere for happy occasions.",
+  },
+  forest: {
+    name: "Natural and nostalgic",
+    description:
+      "Earthy colors and a calm atmosphere for meaningful stories and memories.",
+  },
+  midnight: {
+    name: "Cinematic and mysterious",
+    description:
+      "A deep, starry atmosphere for emotional messages and memorable reveals.",
+  },
+};
+
 export default function Creator() {
   const params = useSearchParams();
   const router = useRouter();
+
   const existingId = params.get("id");
   const selected = (params.get("occasion") || "birthday") as Occasion;
+  const initialOccasion = OCCASIONS.includes(selected) ? selected : "birthday";
+
   const [id, setId] = useState(existingId || "");
-  const [title, setTitle] = useState("A little something for you");
-  const [occasion, setOccasion] = useState<Occasion>(
-    OCCASIONS.includes(selected) ? selected : "birthday",
-  );
+  const [occasion, setOccasion] = useState<Occasion>(initialOccasion);
+
   const [content, setContent] = useState<ExperienceContent>({
     ...DEFAULT_CONTENT,
-    theme: themes[OCCASIONS.includes(selected) ? selected : "birthday"],
+    effects: { ...DEFAULT_CONTENT.effects },
+    photos: [],
   });
+
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [published, setPublished] = useState("");
   const [preview, setPreview] = useState(false);
   const [loading, setLoading] = useState(!!existingId);
+
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
+
   const [maxPhotos, setMaxPhotos] = useState(0);
   const [isPremium, setIsPremium] = useState(false);
   const [expiryDays, setExpiryDays] = useState("7");
+
+  const title =
+    `${labels[occasion]} for ${content.to}`.trim().slice(0, 100) ||
+    "A little something for you";
+
+  const selectedMood = visualMoods[content.theme];
+  const guidance = occasionGuidance[occasion];
+
   useEffect(() => {
     let live = true;
+
     void authFetch("/api/account")
       .then((r) => r.json())
       .then((d) => {
-        if (live && d.plan === "premium") {
+        if (!live) return;
+
+        if (d.plan === "premium") {
           setMaxPhotos(12);
           setIsPremium(true);
+          setExpiryDays("30");
         }
       })
       .catch(() => {});
+
     return () => {
       live = false;
     };
   }, []);
+
   useEffect(() => {
     if (!existingId) return;
+
     let live = true;
+
     (async () => {
       try {
         const r = await authFetch("/api/experiences");
         const d = await r.json();
+
         const item = (d.experiences || []).find(
           (x: any) => x.id === existingId,
         );
+
         if (!item) throw new Error("Draft not found.");
+
         if (live) {
           setId(item.id);
-          setTitle(item.title);
-          setOccasion(item.occasion);
-          setContent({ ...DEFAULT_CONTENT, ...item.content });
+
+          setOccasion(
+            OCCASIONS.includes(item.occasion) ? item.occasion : "birthday",
+          );
+
+          setContent({
+            ...DEFAULT_CONTENT,
+            ...item.content,
+            effects: {
+              ...DEFAULT_CONTENT.effects,
+              ...item.content?.effects,
+            },
+            photos: item.content?.photos || [],
+          });
         }
       } catch (e) {
         setNotice(e instanceof Error ? e.message : "Could not open draft.");
@@ -102,30 +263,37 @@ export default function Creator() {
         if (live) setLoading(false);
       }
     })();
+
     return () => {
       live = false;
     };
   }, [existingId]);
+
   function patch<K extends keyof ExperienceContent>(
     key: K,
     value: ExperienceContent[K],
   ) {
     setContent((prev) => ({ ...prev, [key]: value }));
   }
+
   async function upload(files: FileList | null) {
     if (!files) return;
+
     if (!isPremium) {
-      setNotice("Photo uploads are a Premium feature.");
+      setNotice("Personal photo uploads require Premium.");
       return;
     }
+
     if (content.photos.length >= maxPhotos) {
       setNotice(`Your plan allows up to ${maxPhotos} photos.`);
       return;
     }
+
     const selectedFiles = Array.from(files).slice(
       0,
       maxPhotos - content.photos.length,
     );
+
     for (const file of selectedFiles) {
       if (
         !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(
@@ -136,29 +304,78 @@ export default function Creator() {
         setNotice("Use JPG, PNG, WEBP or GIF images up to 5 MB.");
         continue;
       }
+
       try {
         const form = new FormData();
         form.set("file", file);
+
         const response = await authFetch("/api/media", {
           method: "POST",
           body: form,
         });
+
         const result = await response.json();
-        if (!response.ok)
+
+        if (!response.ok) {
           throw new Error(result.error || "Photo upload failed.");
+        }
+
         const photo = result.photo;
-        setContent((prev) => ({ ...prev, photos: [...prev.photos, photo] }));
+
+        setContent((prev) => ({
+          ...prev,
+          photos: [...prev.photos, photo],
+        }));
+
+        setNotice("Photo added successfully.");
       } catch (e) {
         setNotice(e instanceof Error ? e.message : "Photo upload failed.");
       }
     }
   }
+
+  async function removePhoto(photoId: string) {
+    const photo = content.photos.find((p) => p.id === photoId);
+
+    if (!photo) return;
+
+    setContent((prev) => ({
+      ...prev,
+      photos: prev.photos.filter((p) => p.id !== photoId),
+    }));
+
+    try {
+      const response = await authFetch("/api/media", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: photo.path }),
+      });
+
+      if (!response.ok) {
+        setNotice(
+          "The photo was removed from your draft, but storage cleanup failed.",
+        );
+      }
+    } catch {
+      setNotice(
+        "The photo was removed from your draft, but storage cleanup failed.",
+      );
+    }
+  }
+
   async function save() {
     setBusy(true);
     setNotice("");
+
     try {
-      const payload = { title, occasion, content };
+      const payload = {
+        title,
+        occasion,
+        content,
+      };
+
       let r;
+
       if (!id) {
         r = await authFetch("/api/experiences", {
           method: "POST",
@@ -172,13 +389,20 @@ export default function Creator() {
           body: JSON.stringify(payload),
         });
       }
+
       const d = await r.json();
-      if (!r.ok) throw new Error(d.error || "Could not save.");
+
+      if (!r.ok) {
+        throw new Error(d.error || "Could not save.");
+      }
+
       if (!id) {
         setId(d.experience.id);
         router.replace(`/create?id=${d.experience.id}`);
       }
-      setNotice("Draft saved successfully.");
+
+      setNotice("Your changes have been saved.");
+
       return d.experience?.id || id;
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Could not save draft.");
@@ -187,30 +411,47 @@ export default function Creator() {
       setBusy(false);
     }
   }
+
   async function publish() {
     const saved = await save();
+
     if (!saved) return;
+
     setBusy(true);
+
     try {
       const r = await authFetch(`/api/experiences/${saved}/publish`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ expiryDays }),
       });
+
       const d = await r.json();
-      if (!r.ok) throw new Error(d.error || "Could not publish.");
+
+      if (!r.ok) {
+        throw new Error(d.error || "Could not publish.");
+      }
+
       setPublished(d.url);
-      setNotice("Your experience is live!");
+      setNotice("Your mini-website is now published!");
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Could not publish.");
     } finally {
       setBusy(false);
     }
   }
+
   async function generate() {
+    if (!isPremium) {
+      setNotice("AI message assistance is a Premium feature.");
+      return;
+    }
+
     if (!aiPrompt.trim()) return;
+
     setAiBusy(true);
     setNotice("");
+
     try {
       const r = await authFetch("/api/ai/generate", {
         method: "POST",
@@ -221,138 +462,185 @@ export default function Creator() {
           language: content.language,
         }),
       });
+
       const d = await r.json();
-      if (!r.ok) throw new Error(d.error);
-      setContent((p) => ({ ...p, ...d.content }));
-      setNotice("Your first draft is ready. Edit it until it sounds like you.");
+
+      if (!r.ok) {
+        throw new Error(d.error || "AI generation failed.");
+      }
+
+      setContent((prev) => ({
+        ...prev,
+        opening: d.content.opening || prev.opening,
+        message: d.content.message || prev.message,
+        reveal: d.content.reveal || prev.reveal,
+        closing: d.content.closing || prev.closing,
+      }));
+
+      setNotice(
+        "Your message draft is ready. You can edit it to make it yours.",
+      );
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "AI generation failed.");
     } finally {
       setAiBusy(false);
     }
   }
-  if (loading)
+
+  if (loading) {
     return (
       <div className="loading-screen">
-        <LoaderCircle className="spin" /> Opening your draft…
+        <LoaderCircle className="spin" />
+        Opening your mini-website…
       </div>
     );
-  if (preview)
+  }
+
+  if (preview) {
     return (
       <div className="preview-full">
         <button
+          type="button"
           className="button button-secondary preview-back"
           onClick={() => setPreview(false)}
         >
-          <ArrowLeft size={15} /> Back to editor
+          <ArrowLeft size={15} />
+          Back to personalization
         </button>
+
         <RecipientExperience
           title={title}
           occasion={occasion}
           content={content}
+          branded={!isPremium}
         />
       </div>
     );
+  }
+
   return (
     <main className="creator-page">
       <header className="creator-nav">
         <Link href="/" className="brand">
           yelebe<span>♥</span>
         </Link>
+
         <Link href="/dashboard" className="back-link">
-          <ArrowLeft size={15} /> Dashboard
+          <ArrowLeft size={15} />
+          Dashboard
         </Link>
+
         <div className="creator-actions">
           <button
+            type="button"
             className="button button-secondary"
             onClick={() => setPreview(true)}
           >
-            <Eye size={15} /> Preview
+            <Eye size={15} />
+            Preview
           </button>
+
           <button
+            type="button"
             className="button button-primary"
-            onClick={save}
+            onClick={() => void save()}
             disabled={busy || !!published}
           >
-            <Save size={15} /> Save draft
+            <Save size={15} />
+            Save changes
           </button>
         </div>
       </header>
+
       <div className="creator-layout">
         <section className="editor-panel">
-          <div className="eyebrow">THE LITTLE DETAILS</div>
+          <div className="eyebrow">CREATE YOUR EXPERIENCE</div>
+
           <h1>
-            Make it <em>mean something.</em>
+            Make this moment <em>yours.</em>
           </h1>
+
           <p className="editor-intro">
-            This is your space. Add the words, photos, and surprises only you
-            could create.
+            Your mini-website is the beginning. Shape its story, personalize its
+            content, and create a meaningful experience for someone special.
           </p>
+
           <div className="editor-section">
-            <label>What are we celebrating?</label>
-            <div className="occasion-select">
-              {OCCASIONS.map((o) => (
-                <button
-                  key={o}
-                  className={occasion === o ? "selected" : ""}
-                  onClick={() => {
-                    setOccasion(o);
-                    patch("theme", themes[o]);
-                  }}
-                >
-                  {labels[o]}
-                </button>
-              ))}
+            <label>Your occasion</label>
+
+            <div className="selected-experience">
+              <Sparkles size={19} />
+
+              <div>
+                <b>{labels[occasion]}</b>
+                <span>{guidance.description}</span>
+                <small>{guidance.heading}</small>
+              </div>
             </div>
           </div>
-          <div className="editor-section">
-            <label htmlFor="title">Give this moment a name</label>
-            <input
-              id="title"
-              value={title}
-              maxLength={100}
-              onChange={(e) => setTitle(e.target.value)}
+
+          <div className="editor-section experience-selection">
+            <label>Choose the visual atmosphere</label>
+
+            <p>
+              This controls the visual mood of your mini-website. It is not a
+              ready-made website template: your occasion, personal content, and
+              recipient experience give your creation its identity.
+            </p>
+
+            <ExperienceSelector
+              value={content.theme}
+              onChange={(theme) => patch("theme", theme)}
             />
+
+            <div className="selected-experience">
+              <Sparkles size={19} />
+
+              <div>
+                <b>{selectedMood.name}</b>
+                <span>{selectedMood.description}</span>
+              </div>
+            </div>
           </div>
+
           <div className="editor-grid">
             <div className="editor-section">
               <label htmlFor="from">From</label>
+
               <input
                 id="from"
                 value={content.from}
-                onChange={(e) => patch("from", e.target.value)}
                 maxLength={80}
+                onChange={(e) => patch("from", e.target.value)}
               />
             </div>
+
             <div className="editor-section">
               <label htmlFor="to">To</label>
+
               <input
                 id="to"
                 value={content.to}
-                onChange={(e) => patch("to", e.target.value)}
                 maxLength={80}
+                onChange={(e) => patch("to", e.target.value)}
               />
             </div>
           </div>
+
           <div className="editor-section">
-            <label htmlFor="opening">The first thing they'll see</label>
-            <input
-              id="opening"
-              value={content.opening}
-              onChange={(e) => patch("opening", e.target.value)}
-              maxLength={120}
-            />
-          </div>
-          <div className="editor-section">
-            <label>Writing language</label>
+            <label>Message language</label>
+
             <div className="occasion-select">
               <button
+                type="button"
                 className={content.language === "en" ? "selected" : ""}
                 onClick={() => patch("language", "en")}
               >
                 English
               </button>
+
               <button
+                type="button"
                 className={content.language === "am" ? "selected" : ""}
                 onClick={() => patch("language", "am")}
               >
@@ -360,79 +648,192 @@ export default function Creator() {
               </button>
             </div>
           </div>
+
           <div className="editor-section">
-            <label htmlFor="message">Your message</label>
+            <label htmlFor="opening">Opening message</label>
+
+            <input
+              id="opening"
+              value={content.opening}
+              maxLength={120}
+              onChange={(e) => patch("opening", e.target.value)}
+            />
+
+            <small>
+              The words that welcome the recipient into your mini-website.
+            </small>
+          </div>
+
+          <div className="editor-section">
+            <label htmlFor="message">Your personal message</label>
+
             <textarea
               id="message"
-              rows={6}
+              rows={8}
               value={content.message}
-              onChange={(e) => patch("message", e.target.value)}
               maxLength={3000}
+              onChange={(e) => patch("message", e.target.value)}
+              placeholder={guidance.messagePlaceholder}
             />
-            <small>Amharic and English are both welcome.</small>
+
+            <small>
+              Write from your heart. English and Amharic are both welcome.
+            </small>
           </div>
-          <div className="ai-assist">
-            <div className="ai-heading">
-              <Sparkles size={17} />
-              <b>Help me find the words</b>
-              <span>AI</span>
-            </div>
+
+          <div className="editor-section">
+            <label htmlFor="reveal">Hidden surprise or reveal</label>
+
             <textarea
-              rows={3}
-              value={aiPrompt}
-              onChange={(e) => setAiPrompt(e.target.value)}
-              placeholder="Tell us what happened, how you feel, and what you want them to know…"
+              id="reveal"
+              rows={4}
+              value={content.reveal}
+              maxLength={1000}
+              onChange={(e) => patch("reveal", e.target.value)}
+              placeholder="Add something special for the recipient to discover..."
             />
-            <button
-              className="button button-secondary"
-              onClick={generate}
-              disabled={aiBusy || !aiPrompt.trim()}
-            >
-              {aiBusy ? "Writing…" : "Draft my message"} <Sparkles size={15} />
-            </button>
+
+            <small>
+              This message is revealed as part of the recipient's experience.
+            </small>
           </div>
+
+          <div className="editor-section">
+            <label htmlFor="closing">Final message</label>
+
+            <input
+              id="closing"
+              value={content.closing}
+              maxLength={240}
+              onChange={(e) => patch("closing", e.target.value)}
+            />
+
+            <small>Leave the recipient with a final thought or feeling.</small>
+          </div>
+
+          <div className="editor-section">
+            <div className="ai-assist">
+              <div className="ai-heading">
+                <Sparkles size={17} />
+                <b>AI writing assistant</b>
+                <span>PREMIUM</span>
+              </div>
+
+              {isPremium ? (
+                <>
+                  <p>
+                    Describe the person, your feelings, and the experience you
+                    want to create. AI can help you find the right words for
+                    this occasion.
+                  </p>
+
+                  <textarea
+                    rows={3}
+                    value={aiPrompt}
+                    onChange={(e) => setAiPrompt(e.target.value)}
+                    placeholder={guidance.aiPlaceholder}
+                  />
+
+                  <button
+                    type="button"
+                    className="button button-secondary"
+                    onClick={() => void generate()}
+                    disabled={aiBusy || !aiPrompt.trim()}
+                  >
+                    {aiBusy ? "Writing..." : "Help me write"}
+                    {aiBusy ? (
+                      <LoaderCircle size={15} className="spin" />
+                    ) : (
+                      <Sparkles size={15} />
+                    )}
+                  </button>
+                </>
+              ) : (
+                <div className="premium-feature-prompt">
+                  <LockKeyhole size={22} />
+
+                  <b>Get help expressing your feelings.</b>
+
+                  <p>
+                    Premium AI helps you write thoughtful, personal messages in
+                    your chosen language and for your chosen occasion.
+                  </p>
+
+                  <Link href="/upgrade">Explore Premium</Link>
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="editor-section">
             <div className="label-line">
-              <label>Your memories</label>
+              <label>Personal photos</label>
+
               <span>
-                {content.photos.length}/{maxPhotos} photos
+                {isPremium
+                  ? `${content.photos.length}/${maxPhotos} photos`
+                  : "Premium feature"}
               </span>
             </div>
+
             {isPremium ? (
-              <label className="upload-zone">
-                <ImagePlus size={23} />
-                <b>Add your photos</b>
-                <span>
-                  JPG, PNG, WEBP or GIF · Up to 5 MB each · Maximum 12 photos
-                </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  multiple
-                  hidden
-                  onChange={(e) => upload(e.target.files)}
-                />
-              </label>
+              <>
+                <label className="upload-zone">
+                  <ImagePlus size={25} />
+
+                  <b>Add your personal photos</b>
+
+                  <span>
+                    JPG, PNG, WEBP or GIF · Up to 5 MB each · Maximum 12 photos
+                  </span>
+
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    multiple
+                    hidden
+                    onChange={(e) => {
+                      void upload(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+
+                <p className="photo-guidance">
+                  Your photos can become part of the visual storytelling
+                  throughout your mini-website.
+                </p>
+              </>
             ) : (
               <div className="premium-upload-lock">
-                <ImagePlus size={22} />
-                <b>Photo memories are a Premium feature</b>
+                <div className="premium-lock-icon">
+                  <LockKeyhole size={23} />
+                </div>
+
+                <b>Make your mini-website more personal with photos.</b>
+
                 <span>
-                  Free experiences remain fully interactive with animated
-                  effects, reveals, and messages.
+                  Premium lets you add personal images and unlock advanced photo
+                  presentations, including floating and circulating galleries.
                 </span>
-                <Link href="/upgrade">Explore Premium</Link>
+
+                <Link href="/upgrade">
+                  Explore Premium <Sparkles size={14} />
+                </Link>
               </div>
             )}
-            {!!content.photos.length && (
+
+            {content.photos.length > 0 && isPremium && (
               <div className="photo-editor">
                 {content.photos.map((photo) => (
                   <div className="photo-edit" key={photo.id}>
                     <img src={photo.url} alt={photo.alt} />
+
                     <div>
                       <input
                         aria-label="Photo caption"
                         value={photo.caption}
+                        maxLength={180}
                         onChange={(e) =>
                           patch(
                             "photos",
@@ -444,21 +845,14 @@ export default function Creator() {
                           )
                         }
                       />
-                      <small>Caption</small>
+
+                      <small>Photo caption</small>
                     </div>
+
                     <button
+                      type="button"
                       aria-label="Remove photo"
-                      onClick={() => {
-                        patch(
-                          "photos",
-                          content.photos.filter((p) => p.id !== photo.id),
-                        );
-                        void authFetch("/api/media", {
-                          method: "DELETE",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ path: photo.path }),
-                        }).catch(() => {});
-                      }}
+                      onClick={() => void removePhoto(photo.id)}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -467,166 +861,103 @@ export default function Creator() {
               </div>
             )}
           </div>
-          <div className="editor-section">
-            <label htmlFor="reveal">A hidden surprise</label>
-            <textarea
-              id="reveal"
-              rows={3}
-              value={content.reveal}
-              onChange={(e) => patch("reveal", e.target.value)}
-              maxLength={1200}
-            />
-            <small>
-              They'll tap to reveal this after opening your message.
-            </small>
-          </div>
-          <div className="editor-section">
-            <label htmlFor="closing">The final words</label>
-            <input
-              id="closing"
-              value={content.closing}
-              onChange={(e) => patch("closing", e.target.value)}
-              maxLength={240}
-            />
-          </div>
-          <div className="editor-section">
-            <label>Choose a visual mood</label>
-            <div className="theme-options">
-              {(["midnight", "sunshine", "rose", "forest"] as const).map(
-                (t) => (
-                  <button
-                    key={t}
-                    className={`theme-choice theme-${t} ${content.theme === t ? "active" : ""}`}
-                    onClick={() => patch("theme", t)}
-                  >
-                    <span>{t}</span>
-                    {content.theme === t && <Check size={16} />}
-                  </button>
-                ),
-              )}
-            </div>
-          </div>
-          <div className="editor-section">
-            <label htmlFor="music">Background audio URL</label>
-            <input
-              id="music"
-              type="url"
-              value={content.effects.musicUrl || ""}
-              disabled={!isPremium}
-              placeholder={isPremium ? "https://…" : "Premium feature"}
-              onChange={(e) =>
-                patch("effects", {
-                  ...content.effects,
-                  musicUrl: e.target.value || undefined,
-                })
-              }
-            />
-            <small>
-              {isPremium
-                ? "Use an audio URL you have permission to share."
-                : "Upgrade to Premium to add background audio."}
-            </small>
-          </div>
+
           <div className="editor-section expiry-policy">
             <label>Publishing duration</label>
+
             <p>
               {isPremium
-                ? "Premium experiences stay available for up to 30 days."
-                : "Free experiences stay available for up to 7 days."}{" "}
-              Expired experiences are unpublished and their uploaded media is
-              deleted.
+                ? "Your Premium mini-website can stay available for up to 30 days."
+                : "Your Free mini-website can stay available for up to 7 days."}{" "}
+              Your experience will automatically expire after its selected
+              duration.
             </p>
           </div>
-          <div className="editor-section">
-            <label>Little details</label>
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={content.effects.floatingPhotos}
-                onChange={(e) =>
-                  patch("effects", {
-                    ...content.effects,
-                    floatingPhotos: e.target.checked,
-                  })
-                }
-              />{" "}
-              Floating photo animation
-            </label>
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={content.effects.confetti}
-                onChange={(e) =>
-                  patch("effects", {
-                    ...content.effects,
-                    confetti: e.target.checked,
-                  })
-                }
-              />{" "}
-              Celebration particles
-            </label>
-          </div>
+
           <div className="publish-box">
             <div>
-              <b>Ready to share your little world?</b>
-              <p>Free experiences stay available for up to 7 days.</p>
+              <b>Ready to share your mini-website?</b>
+
+              <p>
+                Your personal experience will be published with a unique sharing
+                link.
+              </p>
             </div>
+
             <button
+              type="button"
               className="button button-primary"
-              onClick={publish}
+              onClick={() => void publish()}
               disabled={busy || !!published}
             >
               <Send size={15} />
-              {busy ? "Working…" : "Publish experience"}
+              {busy ? "Working..." : "Publish mini-website"}
             </button>
           </div>
+
           {notice && <p className="notice-text">{notice}</p>}
+
           {published && (
             <div className="published-link">
               <Check size={17} />
+
               <div>
                 <b>Published successfully</b>
+
                 <a href={published} target="_blank" rel="noreferrer">
                   {published}
                 </a>
               </div>
-              <button onClick={() => navigator.clipboard.writeText(published)}>
-                <Copy size={16} /> Copy link
+
+              <button
+                type="button"
+                onClick={() => void navigator.clipboard.writeText(published)}
+              >
+                <Copy size={16} />
+                Copy link
               </button>
             </div>
           )}
         </section>
+
         <aside className="preview-panel">
-          <div className="eyebrow">A LITTLE PREVIEW</div>
-          <div className={`mini-experience theme-${content.theme}`}>
-            <div className="mini-stars">✦ ✧ ✦</div>
-            <div className="mini-envelope">♡</div>
-            <div className="mini-kicker">A LITTLE SOMETHING FOR YOU</div>
-            <h2>{content.opening}</h2>
-            <div className="mini-rule" />
-            <p>
-              {content.message.slice(0, 150)}
-              {content.message.length > 150 ? "…" : ""}
-            </p>
-            <div className="mini-photos">
-              {content.photos.slice(0, 3).map((p) => (
-                <img key={p.id} src={p.url} alt="" />
-              ))}
-            </div>
-            <div className="mini-reveal">✧ A little surprise awaits ✧</div>
-            <div className="mini-sign">
-              WITH LOVE, {content.from.toUpperCase()}
-            </div>
-            <small>MADE WITH LOVE ON YELEBE</small>
-          </div>
-          <p className="preview-hint">
-            Your recipient experience is interactive — preview it to explore.
+          <div className="eyebrow">YOUR MINI-WEBSITE</div>
+
+          <h2>See the complete experience.</h2>
+
+          <p>
+            Preview the actual recipient experience, including its opening,
+            personal message, visual atmosphere, hidden reveal, and ending.
           </p>
+
+          <div className="preview-information">
+            <div>
+              <Sparkles size={18} />
+              <span>{labels[occasion]}</span>
+            </div>
+
+            <div>
+              <Heart size={18} />
+              <span>Your personalized story and messages</span>
+            </div>
+
+            <div>
+              <ImagePlus size={18} />
+              <span>
+                {isPremium
+                  ? "Your personal photos"
+                  : "Yelebe-branded image placeholders"}
+              </span>
+            </div>
+          </div>
+
           <button
+            type="button"
             className="button button-secondary full"
             onClick={() => setPreview(true)}
           >
-            <Eye size={15} /> Open full preview
+            <Eye size={16} />
+            Preview complete mini-website
           </button>
         </aside>
       </div>

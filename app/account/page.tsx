@@ -2,12 +2,21 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { supabaseBrowser, authFetch } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { supabaseBrowser, authFetch } from "@/lib/supabase/client";
+
+interface AccountData {
+  email: string;
+  displayName: string;
+  plan: string;
+  premiumUntil: string | null;
+  premiumStartedAt: string | null;
+  emailVerified: boolean;
+}
 
 export default function Account() {
   const [user, setUser] = useState<any>(null);
-  const [account, setAccount] = useState<any>(null);
+  const [account, setAccount] = useState<AccountData | null>(null);
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<"success" | "error">(
@@ -19,51 +28,100 @@ export default function Account() {
   const router = useRouter();
 
   useEffect(() => {
-    supabaseBrowser()
-      .auth.getUser()
-      .then(({ data }) => {
-        if (!data.user) router.replace("/login");
-        else setUser(data.user);
-      });
+    let active = true;
+
+    async function loadUser() {
+      try {
+        const { data, error } = await supabaseBrowser().auth.getUser();
+
+        if (error) throw error;
+
+        if (!data.user) {
+          router.replace("/login");
+          return;
+        }
+
+        if (active) setUser(data.user);
+      } catch {
+        router.replace("/login");
+      }
+    }
+
+    loadUser();
+
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   useEffect(() => {
     if (!user) return;
 
-    authFetch("/api/account")
-      .then(async (r) => {
-        const data = await r.json();
-        if (!r.ok) throw new Error(data.error || "Could not load account.");
-        setAccount(data);
-      })
-      .catch((e) => {
-        setMessage(e.message || "Could not load account information.");
-        setMessageType("error");
-      })
-      .finally(() => setLoading(false));
+    let active = true;
+
+    async function loadAccount() {
+      try {
+        const response = await authFetch("/api/account");
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Could not load account information.");
+        }
+
+        if (active) setAccount(data);
+      } catch (error) {
+        if (active) {
+          setMessage(
+            error instanceof Error
+              ? error.message
+              : "Could not load account information.",
+          );
+          setMessageType("error");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadAccount();
+
+    return () => {
+      active = false;
+    };
   }, [user]);
+
+  function showMessage(text: string, type: "success" | "error") {
+    setMessage(text);
+    setMessageType(type);
+  }
 
   async function change() {
     if (password.length < 8) {
-      setMessage("Your password must contain at least 8 characters.");
-      setMessageType("error");
+      showMessage("Your password must contain at least 8 characters.", "error");
       return;
     }
 
     setBusy(true);
     setMessage("");
 
-    const { error } = await supabaseBrowser().auth.updateUser({ password });
+    try {
+      const { error } = await supabaseBrowser().auth.updateUser({
+        password,
+      });
 
-    setBusy(false);
+      if (error) throw error;
 
-    if (error) {
-      setMessage(error.message);
-      setMessageType("error");
-    } else {
       setPassword("");
-      setMessage("Your password has been updated successfully.");
-      setMessageType("success");
+      showMessage("Your password has been updated successfully.", "success");
+    } catch (error) {
+      showMessage(
+        error instanceof Error
+          ? error.message
+          : "Could not update your password.",
+        "error",
+      );
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -72,32 +130,42 @@ export default function Account() {
       !confirm(
         "Permanently delete your account and all associated experiences? This action cannot be undone.",
       )
-    )
+    ) {
       return;
+    }
 
     setBusy(true);
+    setMessage("");
 
     try {
-      const r = await authFetch("/api/account", { method: "DELETE" });
-      const data = await r.json();
+      const response = await authFetch("/api/account", {
+        method: "DELETE",
+      });
 
-      if (!r.ok) {
+      const data = await response.json();
+
+      if (!response.ok) {
         throw new Error(data.error || "Could not delete account.");
       }
 
       await supabaseBrowser().auth.signOut();
-      router.push("/");
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Could not delete account.");
-      setMessageType("error");
+      router.replace("/");
+    } catch (error) {
+      showMessage(
+        error instanceof Error ? error.message : "Could not delete account.",
+        "error",
+      );
       setBusy(false);
     }
   }
 
   const premiumActive =
     account?.plan === "premium" &&
-    account?.premiumUntil &&
+    !!account.premiumUntil &&
     new Date(account.premiumUntil).getTime() > Date.now();
+
+  const premiumExpired =
+    account?.plan === "premium" && !!account.premiumUntil && !premiumActive;
 
   const sectionStyle = {
     borderTop: "1px solid var(--border, #e8e2e5)",
@@ -112,6 +180,18 @@ export default function Account() {
     marginTop: "7px",
     marginBottom: "17px",
   } as const;
+
+  function formatDate(value: string) {
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "Unavailable";
+
+    return date.toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  }
 
   return (
     <main className="auth-page">
@@ -129,6 +209,7 @@ export default function Account() {
         {message && (
           <div
             role="status"
+            aria-live="polite"
             style={{
               padding: "12px 15px",
               borderRadius: "10px",
@@ -145,60 +226,144 @@ export default function Account() {
 
         {loading ? (
           <p style={{ marginTop: "25px" }}>Loading your account...</p>
+        ) : !account ? (
+          <div style={{ marginTop: "25px" }}>
+            <p>We couldn't load your account information.</p>
+            <button
+              className="button button-secondary full"
+              onClick={() => window.location.reload()}
+            >
+              Try again
+            </button>
+          </div>
         ) : (
           <>
             {/* PROFILE */}
             <section style={sectionStyle}>
               <h2>Profile information</h2>
+
               <p style={descriptionStyle}>
                 Your account identity and registered email address.
               </p>
 
               <label>Email address</label>
-              <input type="email" value={user?.email || ""} readOnly disabled />
+              <input
+                type="email"
+                value={user?.email || account.email || ""}
+                readOnly
+                disabled
+              />
 
-              <p style={{ fontSize: "12px", color: "#888", marginTop: "8px" }}>
+              <p
+                style={{
+                  fontSize: "12px",
+                  color: "#888",
+                  marginTop: "8px",
+                }}
+              >
                 This is the email address associated with your Yelebe account.
               </p>
+
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  marginTop: "12px",
+                  fontSize: "13px",
+                }}
+              >
+                <span
+                  style={{
+                    width: "8px",
+                    height: "8px",
+                    borderRadius: "50%",
+                    background: account.emailVerified ? "#27965b" : "#d4943a",
+                  }}
+                />
+
+                <span>
+                  {account.emailVerified
+                    ? "Email verified"
+                    : "Email not verified"}
+                </span>
+              </div>
             </section>
 
             {/* SUBSCRIPTION */}
             <section style={sectionStyle}>
               <h2>Subscription</h2>
+
               <p style={descriptionStyle}>
                 View your current plan and manage your subscription.
               </p>
 
               <div
                 style={{
-                  padding: "16px",
+                  padding: "18px",
                   borderRadius: "12px",
                   background: "var(--surface, #f8f6f7)",
                   marginBottom: "17px",
                 }}
               >
-                <p style={{ fontSize: "13px", color: "#888", margin: 0 }}>
+                <p
+                  style={{
+                    fontSize: "12px",
+                    color: "#888",
+                    margin: 0,
+                    letterSpacing: "0.7px",
+                  }}
+                >
                   CURRENT PLAN
                 </p>
 
-                <h3 style={{ margin: "7px 0", fontSize: "20px" }}>
-                  {account?.plan === "premium" ? "Premium" : "Free"}
+                <h3
+                  style={{
+                    margin: "7px 0",
+                    fontSize: "22px",
+                  }}
+                >
+                  {premiumActive ? "Premium" : "Free"}
                 </h3>
 
-                {account?.plan === "premium" && account?.premiumUntil && (
-                  <p style={{ fontSize: "13px", color: "#777", margin: 0 }}>
-                    {premiumActive
-                      ? "Your Premium subscription ends on "
-                      : "Your Premium subscription expired on "}
-                    <strong>
-                      {new Date(account.premiumUntil).toLocaleString()}
-                    </strong>
+                <p
+                  style={{
+                    fontSize: "13px",
+                    color: "#777",
+                    margin: 0,
+                    lineHeight: 1.7,
+                  }}
+                >
+                  {premiumActive
+                    ? "Your Premium subscription is active."
+                    : premiumExpired
+                      ? "Your Premium subscription has expired. Your account is currently using Free plan limits."
+                      : "You're currently using the Free plan."}
+                </p>
+
+                {account.premiumStartedAt && premiumActive && (
+                  <p
+                    style={{
+                      fontSize: "13px",
+                      color: "#777",
+                      marginTop: "12px",
+                    }}
+                  >
+                    Started:{" "}
+                    <strong>{formatDate(account.premiumStartedAt)}</strong>
                   </p>
                 )}
 
-                {account?.plan !== "premium" && (
-                  <p style={{ fontSize: "13px", color: "#777", margin: 0 }}>
-                    You're currently using the Free plan.
+                {account.premiumUntil && (
+                  <p
+                    style={{
+                      fontSize: "13px",
+                      color: "#777",
+                      marginTop: "8px",
+                    }}
+                  >
+                    {premiumActive ? "Expires: " : "Expired: "}
+                    <strong>{formatDate(account.premiumUntil)}</strong>
                   </p>
                 )}
               </div>
@@ -208,30 +373,40 @@ export default function Account() {
                 href={premiumActive ? "/create" : "/pricing"}
               >
                 {premiumActive
-                  ? "Explore Premium products"
-                  : "View plans and upgrade"}
+                  ? "Explore Premium experiences"
+                  : premiumExpired
+                    ? "Renew Premium"
+                    : "View plans and upgrade"}
               </Link>
             </section>
 
             {/* SECURITY */}
             <section style={sectionStyle}>
               <h2>Security</h2>
+
               <p style={descriptionStyle}>
                 Keep your account secure by choosing a strong password.
               </p>
 
               <label htmlFor="password">New password</label>
+
               <input
                 id="password"
                 type="password"
                 minLength={8}
                 autoComplete="new-password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(event) => setPassword(event.target.value)}
                 placeholder="Enter a new password"
               />
 
-              <p style={{ fontSize: "12px", color: "#888", marginTop: "8px" }}>
+              <p
+                style={{
+                  fontSize: "12px",
+                  color: "#888",
+                  marginTop: "8px",
+                }}
+              >
                 Use at least 8 characters.
               </p>
 
@@ -267,7 +442,7 @@ export default function Account() {
                 disabled={busy}
                 onClick={remove}
               >
-                Delete my account and data
+                {busy ? "Please wait..." : "Delete my account and data"}
               </button>
             </section>
 

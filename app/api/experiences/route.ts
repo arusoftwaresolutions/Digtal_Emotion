@@ -2,34 +2,44 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser, supabaseAdmin, jsonError } from "@/lib/supabase/server";
 import { experienceSchema } from "@/lib/validation";
 import { activePlan, validateMediaOwnership } from "@/lib/experience-policy";
+
+export const runtime = "nodejs";
+
 export async function GET(req: NextRequest) {
   try {
-    const u = await requireUser(req);
+    const user = await requireUser(req);
+
     const { data, error } = await supabaseAdmin()
       .from("experiences")
       .select("*")
-      .eq("owner_id", u.id)
+      .eq("owner_id", user.id)
       .order("created_at", { ascending: false })
       .limit(100);
+
     if (error) throw error;
+
     return NextResponse.json({
-      experiences: (data || []).map((x) => ({
-        ...x,
-        ownerId: x.owner_id,
-        createdAt: x.created_at,
-        expiresAt: x.expires_at,
-        planAtPublish: x.plan_at_publish,
+      experiences: (data || []).map((experience) => ({
+        ...experience,
+        ownerId: experience.owner_id,
+        createdAt: experience.created_at,
+        expiresAt: experience.expires_at,
+        planAtPublish: experience.plan_at_publish,
       })),
     });
-  } catch (e) {
-    return jsonError(e);
+  } catch (error) {
+    return jsonError(error, "Could not load experiences.");
   }
 }
+
 export async function POST(req: NextRequest) {
   try {
-    const u = await requireUser(req);
-    const parsed = experienceSchema.safeParse(await req.json());
-    if (!parsed.success)
+    const user = await requireUser(req);
+
+    const body = await req.json().catch(() => null);
+    const parsed = experienceSchema.safeParse(body);
+
+    if (!parsed.success) {
       return NextResponse.json(
         {
           error: "Please check the experience details.",
@@ -37,12 +47,22 @@ export async function POST(req: NextRequest) {
         },
         { status: 400 },
       );
-    const plan = activePlan(u.profile);
-    validateMediaOwnership(parsed.data.content, u.id, plan);
-    const { data, error } = await supabaseAdmin()
+    }
+
+    // Determine the user's currently valid subscription.
+    const plan = activePlan(user.profile);
+
+    // Enforce media ownership and plan restrictions on the server.
+    // Free users cannot attach personal uploaded photos or music.
+    // Premium users can only attach media belonging to their account.
+    validateMediaOwnership(parsed.data.content, user.id, plan);
+
+    const db = supabaseAdmin();
+
+    const { data, error } = await db
       .from("experiences")
       .insert({
-        owner_id: u.id,
+        owner_id: user.id,
         title: parsed.data.title,
         occasion: parsed.data.occasion,
         content: parsed.data.content,
@@ -50,7 +70,9 @@ export async function POST(req: NextRequest) {
       })
       .select("*")
       .single();
+
     if (error) throw error;
+
     return NextResponse.json(
       {
         experience: {
@@ -61,7 +83,7 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 },
     );
-  } catch (e) {
-    return jsonError(e, "Could not create draft");
+  } catch (error) {
+    return jsonError(error, "Could not create draft.");
   }
 }

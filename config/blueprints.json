@@ -1,52 +1,77 @@
 {
-  "version": 1,
+  "version": 2,
   "defaultLanguage": "en",
   "occasions": {
     "birthday": {
       "theme": "sunshine",
-      "mood": "joyful, celebratory, playful",
-      "visual": "warm golden light, confetti, floating keepsakes"
+      "mood": "joyful, celebratory, playful, heartfelt",
+      "visual": "warm golden light, confetti, floating keepsakes",
+      "storytelling": "Create a birthday journey that celebrates the recipient as an individual. Begin with an exciting welcome, express genuine appreciation for their presence in the world, include a memorable birthday wish, and finish with a joyful emotional moment. Make it feel like a personal celebration rather than a generic greeting."
     },
     "love": {
       "theme": "rose",
-      "mood": "intimate, sincere, tender",
-      "visual": "soft rose light, delicate motion, letter-like composition"
+      "mood": "intimate, sincere, tender, romantic",
+      "visual": "soft rose light, delicate motion, letter-like composition",
+      "storytelling": "Create an intimate digital love letter. Begin with a tender invitation, express affection through sincere and meaningful words, include a deeper personal revelation, and close with a memorable expression of love. Avoid exaggerated or artificial romantic language."
     },
     "friendship": {
       "theme": "forest",
-      "mood": "nostalgic, joyful, honest",
-      "visual": "memory wall, organic greens, scrapbook details"
+      "mood": "nostalgic, joyful, honest, warm",
+      "visual": "memory wall, organic greens, scrapbook details",
+      "storytelling": "Celebrate the unique connection between friends. Focus on companionship, shared experiences, gratitude, laughter, and the importance of having this person in one's life. Make the experience feel like opening a collection of meaningful memories."
     },
     "apology": {
       "theme": "midnight",
-      "mood": "calm, accountable, gentle",
-      "visual": "quiet night palette, restrained motion, thoughtful typography"
+      "mood": "calm, accountable, gentle, sincere",
+      "visual": "quiet night palette, restrained motion, thoughtful typography",
+      "storytelling": "Create a thoughtful and sincere apology. Acknowledge the hurt without making excuses, take responsibility, communicate genuine regret, and express a willingness to do better. The hidden reveal should add a meaningful personal reflection. Never pressure the recipient to forgive or respond."
     },
     "congratulations": {
       "theme": "sunshine",
-      "mood": "proud, energetic, uplifting",
-      "visual": "radiant light, celebratory movement, bold focal moment"
+      "mood": "proud, energetic, uplifting, inspiring",
+      "visual": "radiant light, celebratory movement, bold focal moment",
+      "storytelling": "Celebrate an achievement with energy and genuine pride. Recognize the effort, dedication, and progress behind the success. Make the recipient feel seen and appreciated, and finish by encouraging their next chapter."
+    },
+    "graduation": {
+      "theme": "sunshine",
+      "mood": "triumphant, inspiring, proud, emotional",
+      "visual": "golden graduation atmosphere, elegant academic details, rising light and celebratory motion",
+      "storytelling": "Create a graduation journey that honors the transition from one chapter of life to another. Recognize the hard work, sacrifices, challenges, and determination behind the achievement. Celebrate the graduate's accomplishment while expressing hope and excitement for their future. Give this occasion its own identity rather than treating it as an ordinary congratulations message."
+    },
+    "appreciation": {
+      "theme": "rose",
+      "mood": "grateful, thoughtful, warm, deeply personal",
+      "visual": "soft glowing light, elegant typography, delicate floating details",
+      "storytelling": "Create a heartfelt expression of appreciation. Focus on why this person matters, the positive difference they make, and the qualities that deserve recognition. Make the words feel specific, sincere, and personal rather than like a formal thank-you note."
+    },
+    "proposal": {
+      "theme": "rose",
+      "mood": "romantic, vulnerable, hopeful, meaningful",
+      "visual": "cinematic romantic atmosphere, delicate glowing details, a gradual emotional reveal",
+      "storytelling": "Build a meaningful romantic proposal experience. Begin gently, express the feelings and reasons behind the proposal, and gradually lead toward the central question. Make the reveal emotionally memorable and leave room for the recipient to make their own decision. Never assume or demand acceptance."
     },
     "memory": {
       "theme": "forest",
-      "mood": "nostalgic, warm, reflective",
-      "visual": "floating photographs, archival paper, gentle transitions"
+      "mood": "nostalgic, warm, reflective, emotional",
+      "visual": "floating photographs, archival paper, gentle transitions",
+      "storytelling": "Create a journey through meaningful memories. Reflect on moments, emotions, and experiences worth preserving. Make the recipient feel as though they are revisiting a meaningful chapter of life. End with a thoughtful reflection about what those memories mean."
     },
     "other": {
       "theme": "midnight",
-      "mood": "personal, sincere, expressive",
-      "visual": "editorial composition with restrained motion"
+      "mood": "personal, sincere, expressive, meaningful",
+      "visual": "editorial composition with restrained motion",
+      "storytelling": "Create a personal mini-website based on the creator's intention. Understand the emotion behind their description and build a natural emotional journey around it. Avoid forcing the content into an unrelated occasion or generic greeting."
     }
   },
   "free": {
-    "maxPhotos": 8,
-    "maxPhotoBytes": 8388608,
-    "maxLifetimeDays": 21,
+    "maxPhotos": 0,
+    "maxPhotoBytes": 5242880,
+    "maxLifetimeDays": 7,
     "branding": true
   },
   "premium": {
-    "maxPhotos": 24,
-    "maxLifetimeDays": null,
+    "maxPhotos": 12,
+    "maxLifetimeDays": 30,
     "branding": false,
     "aiAssistedWriting": true
   }
