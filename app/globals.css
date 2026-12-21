@@ -4233,3 +4233,31 @@ textarea:focus-visible {
     right: -55px;
   }
 }
+/* Keep the main navigation visible while scrolling. */
+.nav,
+.dash-nav,
+.creator-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  flex-shrink: 0;
+  box-shadow: 0 4px 18px rgba(27, 42, 74, 0.06);
+}
+
+/* Allow sticky navigation to work inside the main application pages. */
+.auth-page,
+.pricing-page,
+.dashboard-page,
+.creator-page {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* Keep the navigation background readable over scrolling content. */
+.nav,
+.dash-nav,
+.creator-nav {
+  background: rgba(252, 250, 248, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
