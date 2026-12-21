@@ -4735,3 +4735,13 @@ textarea:focus-visible {
     padding: 14px 16px;
   }
 }
+/* One global navigation only */
+body > .ye-global-header {
+  display: block;
+}
+
+.nav,
+.dash-nav,
+.creator-nav {
+  display: none !important;
+}
