@@ -14,6 +14,7 @@ import RecipientExperience from "./RecipientExperience";
 import ExperienceSelector from "./ExperienceSelector";
 import {
   ArrowLeft,
+  ArrowRight,
   ImagePlus,
   Eye,
   Save,
@@ -171,11 +172,19 @@ export default function Creator() {
   const router = useRouter();
 
   const existingId = params.get("id");
-  const selected = (params.get("occasion") || "birthday") as Occasion;
-  const initialOccasion = OCCASIONS.includes(selected) ? selected : "birthday";
+  const occasionParam = params.get("occasion");
+  const validOccasion =
+    occasionParam && OCCASIONS.includes(occasionParam as Occasion)
+      ? (occasionParam as Occasion)
+      : null;
+
+  const initialOccasion = validOccasion || "birthday";
 
   const [id, setId] = useState(existingId || "");
   const [occasion, setOccasion] = useState<Occasion>(initialOccasion);
+  const [occasionChosen, setOccasionChosen] = useState(
+    Boolean(existingId || validOccasion),
+  );
 
   const [content, setContent] = useState<ExperienceContent>({
     ...DEFAULT_CONTENT,
@@ -243,9 +252,12 @@ export default function Creator() {
         if (live) {
           setId(item.id);
 
-          setOccasion(
-            OCCASIONS.includes(item.occasion) ? item.occasion : "birthday",
-          );
+          const savedOccasion = OCCASIONS.includes(item.occasion)
+            ? item.occasion
+            : "birthday";
+
+          setOccasion(savedOccasion);
+          setOccasionChosen(true);
 
           setContent({
             ...DEFAULT_CONTENT,
@@ -268,6 +280,35 @@ export default function Creator() {
       live = false;
     };
   }, [existingId]);
+
+  function chooseOccasion(value: Occasion) {
+    setOccasion(value);
+    setOccasionChosen(true);
+    setNotice("");
+
+    if (id) {
+      router.replace(`/create?id=${id}&occasion=${value}`);
+    } else {
+      router.replace(`/create?occasion=${value}`);
+    }
+  }
+
+  function changeOccasion() {
+    if (published) {
+      setNotice("A published mini-website cannot change its occasion here.");
+      return;
+    }
+
+    setOccasionChosen(false);
+    setPreview(false);
+    setNotice("");
+
+    if (id) {
+      router.replace(`/create?id=${id}`);
+    } else {
+      router.replace("/create");
+    }
+  }
 
   function patch<K extends keyof ExperienceContent>(
     key: K,
@@ -496,6 +537,71 @@ export default function Creator() {
     );
   }
 
+  if (!occasionChosen) {
+    return (
+      <main className="creator-page occasion-page">
+        <header className="creator-nav">
+          <Link href="/" className="brand">
+            yelebe<span>♥</span>
+          </Link>
+
+          <Link href="/dashboard" className="back-link">
+            <ArrowLeft size={15} />
+            Dashboard
+          </Link>
+        </header>
+
+        <section className="occasion-start">
+          <div className="eyebrow">LET'S CREATE SOMETHING MEANINGFUL</div>
+
+          <h1>
+            What is this moment <em>about?</em>
+          </h1>
+
+          <p className="occasion-intro">
+            Every meaningful experience begins with a reason. Choose the
+            occasion, and we’ll shape the creative journey around what you want
+            to express.
+          </p>
+
+          <div className="occasion-grid">
+            {OCCASIONS.map((item) => {
+              const value = item as Occasion;
+              const itemGuidance = occasionGuidance[value];
+
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  className="occasion-card"
+                  onClick={() => chooseOccasion(value)}
+                >
+                  <span className="occasion-card-icon">
+                    <Heart size={19} />
+                  </span>
+
+                  <span className="occasion-card-content">
+                    <b>{labels[value]}</b>
+                    <small>{itemGuidance.heading}</small>
+                  </span>
+
+                  <ArrowRight size={17} className="occasion-card-arrow" />
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="occasion-footnote">
+            Your choice shapes the storytelling and emotional flow. You’ll
+            personalize the words, atmosphere, and details next.
+          </p>
+
+          {notice && <p className="notice-text">{notice}</p>}
+        </section>
+      </main>
+    );
+  }
+
   if (preview) {
     return (
       <div className="preview-full">
@@ -577,6 +683,15 @@ export default function Creator() {
                 <small>{guidance.heading}</small>
               </div>
             </div>
+
+            <button
+              type="button"
+              className="text-button"
+              onClick={changeOccasion}
+              disabled={!!published}
+            >
+              Change occasion
+            </button>
           </div>
 
           <div className="editor-section experience-selection">
