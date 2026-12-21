@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import SiteNavigation from "@/components/SiteNavigation";
+
 export const metadata: Metadata = {
   title: {
     default: "Yelebe — Make every moment mean more",
@@ -17,10 +19,14 @@ export const metadata: Metadata = {
     type: "website",
   },
 };
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <SiteNavigation />
+        {children}
+      </body>
     </html>
   );
 }

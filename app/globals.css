@@ -4279,3 +4279,459 @@ textarea:focus-visible {
   -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 4px 18px rgba(27, 42, 74, 0.06);
 }
+/* =========================================================
+   YELEBE SHARED NAVIGATION
+   ========================================================= */
+
+.ye-global-header {
+  position: sticky;
+  top: 0;
+  z-index: 9999;
+  width: 100%;
+  height: 76px;
+  background: rgba(255, 252, 250, 0.96);
+  border-bottom: 1px solid rgba(91, 60, 88, 0.1);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.ye-global-nav {
+  width: min(1240px, calc(100% - 64px));
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.ye-global-brand {
+  flex-shrink: 0;
+  color: #4c344c;
+  font: 600 29px var(--serif);
+  letter-spacing: -1.8px;
+}
+
+.ye-global-brand span {
+  color: #c98b9b;
+  font: 15px var(--sans);
+  margin-left: 3px;
+}
+
+.ye-global-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-left: auto;
+}
+
+.ye-global-link {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 30px;
+  color: #786c79;
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.ye-global-link:hover,
+.ye-global-link.active {
+  color: #754b70;
+  background: #f3eaf0;
+}
+
+.ye-global-account {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 17px;
+  flex-shrink: 0;
+}
+
+.ye-global-user {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #948795;
+  font-size: 10px;
+}
+
+.ye-global-signin,
+.ye-global-signout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #69566a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ye-global-signout {
+  border: 0;
+  background: transparent;
+  padding: 9px 0;
+  cursor: pointer;
+}
+
+.ye-global-signout:hover {
+  color: #a3657c;
+}
+
+.ye-global-register {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 17px;
+  border-radius: 30px;
+  background: #583d59;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 7px 20px #573b5920;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.ye-global-register:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px #573b5935;
+}
+
+.ye-global-menu-button,
+.ye-global-mobile-account {
+  display: none;
+}
+
+/* =========================================================
+   OCCASION SELECTION PAGE
+   ========================================================= */
+
+.creator-page.occasion-page {
+  min-height: calc(100vh - 76px);
+  padding: 0 24px 80px;
+  overflow: visible;
+  background:
+    radial-gradient(
+      ellipse at 8% 12%,
+      rgba(231, 199, 216, 0.38),
+      transparent 36%
+    ),
+    radial-gradient(
+      ellipse at 94% 76%,
+      rgba(218, 211, 237, 0.4),
+      transparent 38%
+    ),
+    #faf7f4;
+}
+
+.occasion-page > .creator-nav {
+  display: none;
+}
+
+.occasion-start {
+  width: min(1050px, 100%);
+  margin: 0 auto;
+  padding: clamp(55px, 8vw, 105px) 0 35px;
+}
+
+.occasion-start > .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  color: #a16d85;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2.4px;
+}
+
+.occasion-start > .eyebrow::before {
+  content: "";
+  width: 30px;
+  height: 1px;
+  background: #c98b9b;
+}
+
+.occasion-start h1 {
+  max-width: 760px;
+  margin: 0;
+  color: #302535;
+  font: 500 clamp(38px, 5.2vw, 62px)/1.12 var(--serif);
+  letter-spacing: -1.9px;
+}
+
+.occasion-start h1 em {
+  color: #a46f88;
+  font-weight: 500;
+}
+
+.occasion-intro {
+  max-width: 650px;
+  margin: 19px 0 43px;
+  color: #817582;
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+.occasion-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  width: 100%;
+}
+
+.occasion-card {
+  position: relative;
+  min-width: 0;
+  min-height: 132px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 20px;
+  text-align: left;
+  border: 1px solid #e9dfe5;
+  border-radius: 15px;
+  background: rgba(255, 253, 251, 0.88);
+  color: #4d3a4d;
+  box-shadow: 0 8px 25px rgba(69, 43, 66, 0.035);
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+}
+
+.occasion-card:hover {
+  transform: translateY(-5px);
+  border-color: #cda8ba;
+  background: #fff;
+  box-shadow: 0 17px 38px rgba(69, 43, 66, 0.09);
+}
+
+.occasion-card:focus-visible {
+  outline: 3px solid rgba(169, 112, 143, 0.3);
+  outline-offset: 3px;
+}
+
+.occasion-card-icon {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #a66f89;
+  background: #f5e9ef;
+  transition:
+    transform 0.25s ease,
+    background 0.25s ease;
+}
+
+.occasion-card:hover .occasion-card-icon {
+  transform: scale(1.08);
+  background: #efdae5;
+}
+
+.occasion-card-content {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.occasion-card-content b {
+  color: #453247;
+  font: 600 17px var(--serif);
+}
+
+.occasion-card-content small {
+  display: block;
+  margin: 0;
+  color: #918391;
+  font: 400 11px/1.55 var(--sans);
+}
+
+.occasion-card-arrow {
+  flex: 0 0 auto;
+  color: #b58a9f;
+  transition:
+    transform 0.25s ease,
+    color 0.25s ease;
+}
+
+.occasion-card:hover .occasion-card-arrow {
+  transform: translateX(4px);
+  color: #754b70;
+}
+
+.occasion-footnote {
+  max-width: 720px;
+  margin: 30px 0 0;
+  padding: 17px 20px;
+  border-left: 2px solid #c99bad;
+  background: rgba(255, 255, 255, 0.48);
+  color: #8b7d89;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.occasion-start .notice-text {
+  margin-top: 18px;
+}
+
+/* =========================================================
+   RESPONSIVE NAVIGATION AND OCCASION CARDS
+   ========================================================= */
+
+@media (max-width: 900px) {
+  .ye-global-nav {
+    width: calc(100% - 40px);
+    gap: 15px;
+  }
+
+  .ye-global-links {
+    gap: 2px;
+  }
+
+  .ye-global-link {
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  .ye-global-user {
+    display: none;
+  }
+
+  .occasion-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .ye-global-header {
+    height: 66px;
+  }
+
+  .ye-global-nav {
+    width: calc(100% - 36px);
+  }
+
+  .ye-global-brand {
+    font-size: 26px;
+  }
+
+  .ye-global-account {
+    display: none;
+  }
+
+  .ye-global-menu-button {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #e9dfe5;
+    border-radius: 50%;
+    background: #fff;
+    color: #654d65;
+  }
+
+  .ye-global-links {
+    position: absolute;
+    top: calc(100% + 1px);
+    left: 0;
+    right: 0;
+    display: none;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 5px;
+    padding: 14px 18px 20px;
+    border-bottom: 1px solid #e9dfe5;
+    background: rgba(255, 252, 250, 0.99);
+    box-shadow: 0 15px 25px rgba(69, 43, 66, 0.08);
+  }
+
+  .ye-global-links.is-open {
+    display: flex;
+  }
+
+  .ye-global-link {
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+
+  .ye-global-mobile-account {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-top: 10px;
+    border-top: 1px solid #eee5e9;
+  }
+
+  .ye-global-mobile-account a,
+  .ye-global-mobile-account button {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #69566a;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .creator-page.occasion-page {
+    min-height: calc(100vh - 66px);
+    padding: 0 19px 55px;
+  }
+
+  .occasion-start {
+    padding-top: 55px;
+  }
+
+  .occasion-start h1 {
+    font-size: clamp(36px, 10vw, 48px);
+    letter-spacing: -1.2px;
+  }
+
+  .occasion-intro {
+    margin: 16px 0 29px;
+    font-size: 13px;
+  }
+
+  .occasion-grid {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+
+  .occasion-card {
+    min-height: 94px;
+    padding: 16px;
+  }
+
+  .occasion-card-content b {
+    font-size: 16px;
+  }
+
+  .occasion-footnote {
+    margin-top: 23px;
+    padding: 14px 16px;
+  }
+}
