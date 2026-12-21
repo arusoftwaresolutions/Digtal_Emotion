@@ -130,10 +130,7 @@ export default function PricingClient({ monthlyPrice, yearlyPrice }: Props) {
               ))}
             </ul>
 
-            <Link
-              className="button button-secondary full"
-              href="/login?plan=free"
-            >
+            <Link className="button button-secondary full" href="/create">
               Start creating
             </Link>
           </article>
