@@ -338,6 +338,7 @@ export default function Admin() {
           <Link href="/admin/reports">Reports</Link>
           <Link href="/admin/users">Users</Link>
           <Link href="/admin/settings">Pricing &amp; payment settings</Link>
+          <Link href="/admin/coupons">Premium coupons</Link>
         </div>
 
         {/* PAYMENT REQUESTS */}
