@@ -4745,3 +4745,60 @@ body > .ye-global-header {
 .creator-nav {
   display: none !important;
 }
+.ye-global-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.ye-global-brand-symbol {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #583d59;
+  color: #fff;
+  font: 600 27px var(--serif);
+}
+
+.ye-global-brand-name {
+  display: flex;
+  flex-direction: column;
+  color: #4c344c;
+  font: 600 24px var(--serif);
+  line-height: 1;
+}
+
+.ye-global-brand-name small {
+  margin-top: 4px;
+  color: #a47d91;
+  font: 10px var(--sans);
+  letter-spacing: 2px;
+}
+
+.ye-global-divider {
+  width: 1px;
+  height: 25px;
+  margin: 0 8px;
+  background: #e9dfe5;
+}
+
+@media (max-width: 1100px) {
+  .ye-global-nav {
+    width: calc(100% - 36px);
+    gap: 10px;
+  }
+
+  .ye-global-link {
+    padding: 0 9px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 650px) {
+  .ye-global-divider {
+    display: none;
+  }
+}
