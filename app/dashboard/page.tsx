@@ -145,7 +145,32 @@ export default function Dashboard() {
       void load();
       void loadNotifications();
       void loadComplaints();
+
+      // Automatically open the existing notification dropdown
+      // when navigation arrives at /dashboard#notifications.
+      if (window.location.hash === "#notifications") {
+        setNotificationOpen(true);
+      }
     }
+  }, [user]);
+
+  // Also handle clicking Notifications while already on the dashboard.
+  useEffect(() => {
+    if (!user) return;
+
+    function handleNotificationHash() {
+      if (window.location.hash === "#notifications") {
+        setNotificationOpen(true);
+        void loadNotifications();
+        void loadComplaints();
+      }
+    }
+
+    window.addEventListener("hashchange", handleNotificationHash);
+
+    return () => {
+      window.removeEventListener("hashchange", handleNotificationHash);
+    };
   }, [user]);
 
   async function markAsRead(id: string) {
@@ -322,6 +347,7 @@ export default function Dashboard() {
             <Home size={15} />
             Home
           </Link>
+
           <div className="notification-menu">
             <button
               className="notification-bell"
