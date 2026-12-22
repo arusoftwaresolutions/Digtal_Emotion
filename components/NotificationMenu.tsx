@@ -235,8 +235,7 @@ export default function NotificationMenu({ user }: { user: any }) {
   return (
     <div className="notification-menu">
       <button
-        type="button"
-        className="ye-global-link notification-bell"
+        className="notification-bell"
         aria-label="Notifications"
         aria-expanded={notificationOpen}
         onClick={() => {
@@ -249,8 +248,7 @@ export default function NotificationMenu({ user }: { user: any }) {
           }
         }}
       >
-        <Bell size={16} />
-        <span>Notifications</span>
+        <Bell size={20} />
 
         {unreadCount > 0 && (
           <span className="notification-badge">
