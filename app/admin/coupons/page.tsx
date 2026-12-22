@@ -61,7 +61,16 @@ function toLocalDateTime(value: string | null) {
 
   return local.toISOString().slice(0, 16);
 }
+function toUtcISOString(value: string): string | null {
+  if (!value) return null;
 
+  // datetime-local is interpreted using the browser's local timezone.
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return null;
+
+  return date.toISOString();
+}
 export default function AdminCoupons() {
   const router = useRouter();
 
@@ -157,8 +166,8 @@ export default function AdminCoupons() {
           code,
           duration_days: Number(duration),
           max_redemptions: maxRedemptions || null,
-          starts_at: startsAt || null,
-          expires_at: expiresAt || null,
+          starts_at: toUtcISOString(startsAt),
+          expires_at: toUtcISOString(expiresAt),
         }),
       });
 
@@ -223,8 +232,8 @@ export default function AdminCoupons() {
           code: editing.code,
           duration_days: Number(editing.duration),
           max_redemptions: editing.maxRedemptions || null,
-          starts_at: editing.startsAt || null,
-          expires_at: editing.expiresAt || null,
+          starts_at: toUtcISOString(editing.startsAt),
+          expires_at: toUtcISOString(editing.expiresAt),
         }),
       });
 
@@ -303,7 +312,21 @@ export default function AdminCoupons() {
   }
 
   function formatDate(value: string | null) {
-    return value ? new Date(value).toLocaleString() : "Not set";
+    if (!value) return "Not set";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "Invalid date";
+
+    return date.toLocaleString("en-ET", {
+      timeZone: "Africa/Addis_Ababa",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
   }
 
   function couponRedemptions(couponId: string) {
