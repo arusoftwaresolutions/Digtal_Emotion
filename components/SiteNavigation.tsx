@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import NotificationMenu from "@/components/NotificationMenu";
 import {
   Home,
   Compass,
@@ -11,7 +12,6 @@ import {
   Tag,
   Plus,
   LayoutDashboard,
-  Bell,
   LogIn,
   UserPlus,
   LogOut,
@@ -87,11 +87,6 @@ export default function SiteNavigation() {
     ? [
         { href: "/create", label: "Create", icon: Plus },
         { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-        {
-          href: "/dashboard#notifications",
-          label: "Notifications",
-          icon: Bell,
-        },
       ]
     : [{ href: "/create", label: "Create", icon: Plus }];
 
@@ -137,6 +132,8 @@ export default function SiteNavigation() {
               <span>{label}</span>
             </Link>
           ))}
+
+          {ready && user && <NotificationMenu user={user} />}
 
           <div className="ye-global-mobile-account">
             {ready &&
