@@ -5047,10 +5047,7 @@ function LoveExperience({
             <br />
             <em>there is you.</em>
           </h1>
-          <p>
-            A little world made to hold a feeling that words alone can hardly
-            contain.
-          </p>
+          <p className="love-opening-message">{content.opening}</p>
           <button
             type="button"
             className="love-open"
@@ -5068,6 +5065,7 @@ function LoveExperience({
               {content.to},<br />
               <em>this is for you.</em>
             </h1>
+            <p className="love-opening-message">{content.opening}</p>
             <div className="love-flourish">♡　✦　♡</div>
           </section>
 
@@ -5585,10 +5583,7 @@ function ProposalExperience({
             {content.to},<br />
             <em>this moment is ours.</em>
           </h1>
-          <p>
-            Some questions deserve more than an ordinary moment. I made this one
-            just for you.
-          </p>
+          <p className="proposal-opening-message">{content.opening}</p>
           <button
             type="button"
             className="proposal-open"
