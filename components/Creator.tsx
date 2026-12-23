@@ -7,6 +7,7 @@ import { authFetch } from "@/lib/supabase/client";
 import {
   DEFAULT_CONTENT,
   type ExperienceContent,
+  type ExperienceDesignId,
   type Occasion,
   OCCASIONS,
 } from "@/lib/types";
@@ -26,6 +27,7 @@ import {
   Check,
   LockKeyhole,
   Heart,
+  Palette,
 } from "lucide-react";
 
 const labels: Record<Occasion, string> = {
@@ -167,12 +169,45 @@ const visualMoods: Record<
   },
 };
 
+const themeOptions: {
+  id: ExperienceContent["theme"];
+  name: string;
+  description: string;
+  color: string;
+}[] = [
+  {
+    id: "rose",
+    name: "Rose",
+    description: "Warm and romantic",
+    color: "#bd7895",
+  },
+  {
+    id: "sunshine",
+    name: "Sunshine",
+    description: "Bright and joyful",
+    color: "#d99b50",
+  },
+  {
+    id: "forest",
+    name: "Forest",
+    description: "Natural and calm",
+    color: "#66866d",
+  },
+  {
+    id: "midnight",
+    name: "Midnight",
+    description: "Deep and cinematic",
+    color: "#66618f",
+  },
+];
+
 export default function Creator() {
   const params = useSearchParams();
   const router = useRouter();
 
   const existingId = params.get("id");
   const occasionParam = params.get("occasion");
+
   const validOccasion =
     occasionParam && OCCASIONS.includes(occasionParam as Occasion)
       ? (occasionParam as Occasion)
@@ -182,12 +217,14 @@ export default function Creator() {
 
   const [id, setId] = useState(existingId || "");
   const [occasion, setOccasion] = useState<Occasion>(initialOccasion);
+
   const [occasionChosen, setOccasionChosen] = useState(
     Boolean(existingId || validOccasion),
   );
 
   const [content, setContent] = useState<ExperienceContent>({
     ...DEFAULT_CONTENT,
+    designId: DEFAULT_CONTENT.designId || "design-1",
     effects: { ...DEFAULT_CONTENT.effects },
     photos: [],
   });
@@ -211,6 +248,8 @@ export default function Creator() {
 
   const selectedMood = visualMoods[content.theme];
   const guidance = occasionGuidance[occasion];
+
+  const selectedDesign: ExperienceDesignId = content.designId || "design-1";
 
   useEffect(() => {
     let live = true;
@@ -262,10 +301,15 @@ export default function Creator() {
           setContent({
             ...DEFAULT_CONTENT,
             ...item.content,
+
+            // Older experiences without a design ID use the first design.
+            designId: item.content?.designId || "design-1",
+
             effects: {
               ...DEFAULT_CONTENT.effects,
               ...item.content?.effects,
             },
+
             photos: item.content?.photos || [],
           });
         }
@@ -285,6 +329,12 @@ export default function Creator() {
     setOccasion(value);
     setOccasionChosen(true);
     setNotice("");
+
+    // A different occasion starts with its first design.
+    setContent((prev) => ({
+      ...prev,
+      designId: "design-1",
+    }));
 
     if (id) {
       router.replace(`/create?id=${id}&occasion=${value}`);
@@ -315,6 +365,11 @@ export default function Creator() {
     value: ExperienceContent[K],
   ) {
     setContent((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function chooseDesign(designId: ExperienceDesignId) {
+    patch("designId", designId);
+    setNotice("");
   }
 
   async function upload(files: FileList | null) {
@@ -412,7 +467,10 @@ export default function Creator() {
       const payload = {
         title,
         occasion,
-        content,
+        content: {
+          ...content,
+          designId: selectedDesign,
+        },
       };
 
       let r;
@@ -617,7 +675,10 @@ export default function Creator() {
         <RecipientExperience
           title={title}
           occasion={occasion}
-          content={content}
+          content={{
+            ...content,
+            designId: selectedDesign,
+          }}
           branded={!isPremium}
         />
       </div>
@@ -694,19 +755,66 @@ export default function Creator() {
             </button>
           </div>
 
+          {/* DESIGN SELECTION */}
+
           <div className="editor-section experience-selection">
-            <label>Choose the visual atmosphere</label>
+            <label>Choose your experience design</label>
 
             <p>
-              This controls the visual mood of your mini-website. It is not a
-              ready-made website template: your occasion, personal content, and
-              recipient experience give your creation its identity.
+              Each design has its own visual composition and storytelling
+              direction. Choose the one that best expresses this occasion.
             </p>
 
             <ExperienceSelector
-              value={content.theme}
-              onChange={(theme) => patch("theme", theme)}
+              occasion={occasion}
+              value={content.designId || "design-1"}
+              onChange={(designId) => patch("designId", designId)}
             />
+          </div>
+
+          {/* COLOR THEME SELECTION */}
+
+          <div className="editor-section theme-selection">
+            <label>
+              <Palette
+                size={16}
+                style={{ display: "inline", verticalAlign: "middle" }}
+              />{" "}
+              Choose your color atmosphere
+            </label>
+
+            <p>
+              This changes the colors and mood of your selected design without
+              changing its layout.
+            </p>
+
+            <div className="theme-options">
+              {themeOptions.map((theme) => {
+                const selected = content.theme === theme.id;
+
+                return (
+                  <button
+                    type="button"
+                    key={theme.id}
+                    className={`theme-option ${selected ? "selected" : ""}`}
+                    onClick={() => patch("theme", theme.id)}
+                    aria-pressed={selected}
+                  >
+                    <span
+                      className="theme-color"
+                      style={{ background: theme.color }}
+                    />
+
+                    <span className="theme-option-text">
+                      <b>{theme.name}</b>
+                      <small>{theme.description}</small>
+                    </span>
+
+                    {selected && <Check size={16} className="theme-check" />}
+                  </button>
+                );
+              })}
+            </div>
 
             <div className="selected-experience">
               <Sparkles size={19} />
@@ -1076,6 +1184,94 @@ export default function Creator() {
           </button>
         </aside>
       </div>
+
+      <style jsx>{`
+        .theme-selection > label {
+          display: block;
+          margin-bottom: 8px;
+        }
+
+        .theme-selection > p {
+          color: var(--muted);
+          font-size: 12px;
+          line-height: 1.7;
+          margin: 0 0 14px;
+        }
+
+        .theme-options {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+          margin-bottom: 15px;
+        }
+
+        .theme-option {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          min-width: 0;
+          padding: 12px;
+          border: 1px solid var(--border, #e8e5eb);
+          border-radius: 12px;
+          background: var(--card, white);
+          color: var(--foreground);
+          text-align: left;
+          cursor: pointer;
+          transition:
+            border-color 0.2s ease,
+            background 0.2s ease;
+        }
+
+        .theme-option:hover {
+          border-color: var(--accent, #b76e91);
+        }
+
+        .theme-option.selected {
+          border: 2px solid var(--accent, #b76e91);
+          padding: 11px;
+          background: color-mix(
+            in srgb,
+            var(--accent, #b76e91) 5%,
+            var(--card, white)
+          );
+        }
+
+        .theme-color {
+          flex: 0 0 25px;
+          width: 25px;
+          height: 25px;
+          border-radius: 50%;
+          box-shadow: inset 0 0 0 1px #00000012;
+        }
+
+        .theme-option-text {
+          display: flex;
+          flex: 1;
+          flex-direction: column;
+          gap: 3px;
+          min-width: 0;
+        }
+
+        .theme-option-text b {
+          font-size: 12px;
+        }
+
+        .theme-option-text small {
+          color: var(--muted);
+          font-size: 10px;
+        }
+
+        .theme-check {
+          flex-shrink: 0;
+          color: var(--accent, #b76e91);
+        }
+
+        @media (max-width: 420px) {
+          .theme-options {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
     </main>
   );
 }

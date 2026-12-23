@@ -13,6 +13,12 @@ export const OCCASIONS = [
 
 export type Occasion = (typeof OCCASIONS)[number];
 
+export type ExperienceDesignId =
+  | "design-1"
+  | "design-2"
+  | "design-3"
+  | "design-4";
+
 export type Photo = {
   id: string;
   path: string;
@@ -30,8 +36,16 @@ export type ExperienceContent = {
   opening: string;
   reveal: string;
   closing: string;
+
+  // Identifies the actual layout selected within an occasion.
+  // Optional temporarily for compatibility with existing saved experiences.
+  designId?: ExperienceDesignId;
+
+  // Controls the visual color palette and mood.
   theme: "midnight" | "sunshine" | "rose" | "forest";
+
   photos: Photo[];
+
   effects: {
     floatingPhotos: boolean;
     confetti: boolean;
@@ -49,6 +63,7 @@ export const DEFAULT_CONTENT: ExperienceContent = {
   opening: "A little something, just for you",
   reveal: "There is one more thing I wanted you to know…",
   closing: "Made with love, on Yelebe.",
+  designId: "design-1",
   theme: "midnight",
   photos: [],
   effects: {

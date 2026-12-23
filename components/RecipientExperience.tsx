@@ -1,5 +1,5 @@
 "use client";
-
+import ExperienceDesignStyles from "./ExperienceDesignStyles";
 import { useState, type CSSProperties } from "react";
 import { useParams } from "next/navigation";
 import type { ExperienceContent } from "@/lib/types";
@@ -148,7 +148,41 @@ export default function RecipientExperience({
     normalizedOccasion.includes("thank-you") ||
     normalizedOccasion === "thanks" ||
     normalizedOccasion.includes("thanksgiving");
+  const isFriendship = normalizedOccasion.includes("friend");
 
+  const isMemory =
+    normalizedOccasion.includes("memory") ||
+    normalizedOccasion.includes("memories") ||
+    normalizedOccasion.includes("remember");
+
+  const occasionClass = isGraduation
+    ? "graduation"
+    : isAppreciation
+      ? "appreciation"
+      : isCongratulations
+        ? "congratulations"
+        : isApology
+          ? "apology"
+          : isBirthday
+            ? "birthday"
+            : isProposal
+              ? "proposal"
+              : isLove
+                ? "love"
+                : isFriendship
+                  ? "friendship"
+                  : isMemory
+                    ? "memory"
+                    : "other";
+
+  const validDesign =
+    content.designId === "design-2" ||
+    content.designId === "design-3" ||
+    content.designId === "design-4"
+      ? content.designId
+      : "design-1";
+
+  const designClass = `design-${validDesign}`;
   async function report() {
     const reason = window.prompt(
       "Why are you reporting this experience? (spam, abuse, privacy, copyright, other)",
@@ -189,7 +223,7 @@ export default function RecipientExperience({
     <main
       lang={content.language}
       aria-label={title}
-      className={`recipient theme-${content.theme}`}
+      className={`recipient theme-${content.theme} ${designClass} occasion-${occasionClass}`}
     >
       {isGraduation ? (
         <GraduationExperience {...experienceProps} />
@@ -208,7 +242,7 @@ export default function RecipientExperience({
       ) : (
         <ClassicExperience {...experienceProps} />
       )}
-
+      <ExperienceDesignStyles />
       <footer className="recipient-footer">
         {branded && (
           <>

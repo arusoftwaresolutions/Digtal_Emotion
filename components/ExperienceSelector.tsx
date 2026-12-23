@@ -1,144 +1,558 @@
 "use client";
 
-import type { ExperienceContent } from "@/lib/types";
-import { Check, Sparkles, Heart, Sun, BookHeart, Moon } from "lucide-react";
-
-type ExperienceTheme = ExperienceContent["theme"];
+import type { ExperienceDesignId, Occasion } from "@/lib/types";
+import { Check, ArrowUpRight } from "lucide-react";
+import type { CSSProperties } from "react";
 
 type Props = {
-  value: ExperienceTheme;
-  onChange: (theme: ExperienceTheme) => void;
+  occasion: Occasion;
+  value: ExperienceDesignId;
+  onChange: (design: ExperienceDesignId) => void;
 };
 
-const experiences: {
-  id: ExperienceTheme;
+type Design = {
+  id: ExperienceDesignId;
   name: string;
   description: string;
-  symbol: string;
-  className: string;
-  mood: string;
+  eyebrow: string;
+  title: string;
   detail: string;
-  Icon: typeof Heart;
-}[] = [
-  {
-    id: "rose",
-    name: "The Love Letter",
-    description: "A romantic, intimate experience for meaningful words.",
-    symbol: "♡",
-    className: "rose",
-    mood: "ROMANTIC & TENDER",
-    detail: "A letter written from the heart",
-    Icon: Heart,
-  },
-  {
-    id: "sunshine",
-    name: "The Celebration",
-    description: "A joyful experience for birthdays and special moments.",
-    symbol: "✦",
-    className: "sunshine",
-    mood: "BRIGHT & JOYFUL",
-    detail: "A little world full of happiness",
-    Icon: Sun,
-  },
-  {
-    id: "forest",
-    name: "The Keepsake",
-    description: "A warm experience for memories and appreciation.",
-    symbol: "❀",
-    className: "forest",
-    mood: "WARM & NOSTALGIC",
-    detail: "A collection of meaningful moments",
-    Icon: BookHeart,
-  },
-  {
-    id: "midnight",
-    name: "The Midnight Story",
-    description: "A dramatic, thoughtful experience for deeper feelings.",
-    symbol: "✧",
-    className: "midnight",
-    mood: "DREAMY & CINEMATIC",
-    detail: "A story beneath the stars",
-    Icon: Moon,
-  },
-];
+};
 
-export default function ExperienceSelector({ value, onChange }: Props) {
+const occasionDetails: Record<
+  Occasion,
+  {
+    label: string;
+    symbol: string;
+    accent: string;
+    intro: string;
+    designs: [Design, Design, Design, Design];
+  }
+> = {
+  love: {
+    label: "A love story",
+    symbol: "♡",
+    accent: "#d9789a",
+    intro:
+      "A private world for feelings that deserve more than an ordinary message.",
+    designs: [
+      {
+        id: "design-1",
+        name: "The Love Letter",
+        description: "A personal letter unfolds into your story.",
+        eyebrow: "DEAR YOU",
+        title: "Every word begins with you",
+        detail: "A handwritten-style opening",
+      },
+      {
+        id: "design-2",
+        name: "The Film Scene",
+        description: "A cinematic entrance with a dramatic reveal.",
+        eyebrow: "ONE MOMENT · ONE PERSON",
+        title: "You are my favourite scene",
+        detail: "A full-screen story opening",
+      },
+      {
+        id: "design-3",
+        name: "The Memory Gallery",
+        description: "A visual journey built around moments together.",
+        eyebrow: "OUR LITTLE UNIVERSE",
+        title: "Pieces of us",
+        detail: "A layered photo-led journey",
+      },
+      {
+        id: "design-4",
+        name: "The Quiet Promise",
+        description: "Minimal, intimate and beautifully understated.",
+        eyebrow: "A PROMISE",
+        title: "Still choosing you",
+        detail: "A quiet, elegant reveal",
+      },
+    ],
+  },
+
+  birthday: {
+    label: "A birthday celebration",
+    symbol: "✦",
+    accent: "#d99a42",
+    intro:
+      "A celebration that builds from the first surprise to the final wish.",
+    designs: [
+      {
+        id: "design-1",
+        name: "The Birthday Letter",
+        description: "A warm birthday note opens the celebration.",
+        eyebrow: "TODAY IS YOURS",
+        title: "A day made brighter by you",
+        detail: "A celebratory letter opening",
+      },
+      {
+        id: "design-2",
+        name: "The Big Reveal",
+        description: "A bold, full-screen birthday moment.",
+        eyebrow: "READY?",
+        title: "Your celebration starts now",
+        detail: "A dramatic surprise entrance",
+      },
+      {
+        id: "design-3",
+        name: "The Party Scrapbook",
+        description: "A playful collage of wishes and memories.",
+        eyebrow: "GOOD TIMES",
+        title: "A year of being wonderful",
+        detail: "A collage-led celebration",
+      },
+      {
+        id: "design-4",
+        name: "The Golden Wish",
+        description: "An elegant milestone-style birthday experience.",
+        eyebrow: "A SPECIAL WISH",
+        title: "May this year be extraordinary",
+        detail: "A refined birthday tribute",
+      },
+    ],
+  },
+
+  friendship: {
+    label: "A friendship story",
+    symbol: "✿",
+    accent: "#6d9b83",
+    intro:
+      "A playful, personal story about the people and moments that matter.",
+    designs: [
+      {
+        id: "design-1",
+        name: "The Friend Note",
+        description: "A sincere note that feels personal and familiar.",
+        eyebrow: "TO MY PERSON",
+        title: "Life is better with you",
+        detail: "A personal note opening",
+      },
+      {
+        id: "design-2",
+        name: "The Adventure Reel",
+        description: "A lively sequence of shared adventures.",
+        eyebrow: "THE GOOD OLD DAYS",
+        title: "Our story is never boring",
+        detail: "A motion-led memory sequence",
+      },
+      {
+        id: "design-3",
+        name: "The Memory Wall",
+        description: "A scrapbook of inside jokes and moments.",
+        eyebrow: "BEST MOMENTS",
+        title: "A collection of us",
+        detail: "A playful collage structure",
+      },
+      {
+        id: "design-4",
+        name: "The Forever Friend",
+        description: "A clean tribute to a lasting friendship.",
+        eyebrow: "ALWAYS IN MY CORNER",
+        title: "Some people just stay",
+        detail: "A simple heartfelt tribute",
+      },
+    ],
+  },
+
+  apology: {
+    label: "A sincere apology",
+    symbol: "✉",
+    accent: "#8b9b9b",
+    intro:
+      "A thoughtful experience that gives honesty, accountability and care room to breathe.",
+    designs: [
+      {
+        id: "design-1",
+        name: "The Honest Letter",
+        description: "A calm letter with space for sincere words.",
+        eyebrow: "I OWE YOU THESE WORDS",
+        title: "I want to say this properly",
+        detail: "A letter-first structure",
+      },
+      {
+        id: "design-2",
+        name: "The Quiet Moment",
+        description: "A gentle cinematic pause before the message.",
+        eyebrow: "NO EXCUSES · JUST HONESTY",
+        title: "Please hear me out",
+        detail: "A slow, focused opening",
+      },
+      {
+        id: "design-3",
+        name: "The Steps Forward",
+        description: "A structured journey from reflection to action.",
+        eyebrow: "WHAT I UNDERSTAND",
+        title: "I want to make things right",
+        detail: "A step-by-step story",
+      },
+      {
+        id: "design-4",
+        name: "The Gentle Note",
+        description: "Minimal design that keeps attention on the words.",
+        eyebrow: "WITH SINCERITY",
+        title: "I am truly sorry",
+        detail: "A quiet, uncluttered letter",
+      },
+    ],
+  },
+
+  congratulations: {
+    label: "An achievement celebration",
+    symbol: "✧",
+    accent: "#c28d48",
+    intro:
+      "A proud, uplifting experience that puts their achievement in the spotlight.",
+    designs: [
+      {
+        id: "design-1",
+        name: "The Tribute",
+        description: "A personal message celebrating their success.",
+        eyebrow: "YOU DID IT",
+        title: "This moment belongs to you",
+        detail: "A tribute-led story",
+      },
+      {
+        id: "design-2",
+        name: "The Spotlight",
+        description: "A bold stage-like reveal for a big win.",
+        eyebrow: "TAKE YOUR MOMENT",
+        title: "Look how far you have come",
+        detail: "A dramatic achievement reveal",
+      },
+      {
+        id: "design-3",
+        name: "The Victory Timeline",
+        description: "A visual path through effort and milestones.",
+        eyebrow: "THE JOURNEY",
+        title: "Every step led here",
+        detail: "A milestone-based layout",
+      },
+      {
+        id: "design-4",
+        name: "The Distinction",
+        description: "A polished editorial award-style presentation.",
+        eyebrow: "WITH ADMIRATION",
+        title: "Excellence looks good on you",
+        detail: "A refined recognition page",
+      },
+    ],
+  },
+
+  graduation: {
+    label: "A graduation journey",
+    symbol: "✦",
+    accent: "#8293c2",
+    intro:
+      "A milestone story that honours the journey and looks toward what comes next.",
+    designs: [
+      {
+        id: "design-1",
+        name: "The Graduation Letter",
+        description: "A proud letter for a new chapter.",
+        eyebrow: "THE NEXT CHAPTER",
+        title: "You made it",
+        detail: "A letter-led milestone",
+      },
+      {
+        id: "design-2",
+        name: "The Ceremony",
+        description: "A cinematic commencement-style entrance.",
+        eyebrow: "CLASS OF YOUR MOMENT",
+        title: "The world is waiting",
+        detail: "A grand stage reveal",
+      },
+      {
+        id: "design-3",
+        name: "The Journey Map",
+        description: "A visual timeline of hard work and growth.",
+        eyebrow: "LOOK HOW FAR",
+        title: "Every chapter brought you here",
+        detail: "A journey and milestone layout",
+      },
+      {
+        id: "design-4",
+        name: "The Next Horizon",
+        description: "A clean, forward-looking editorial design.",
+        eyebrow: "TO WHAT COMES NEXT",
+        title: "Your story is just beginning",
+        detail: "A horizon-inspired finale",
+      },
+    ],
+  },
+
+  appreciation: {
+    label: "A gratitude experience",
+    symbol: "❀",
+    accent: "#b18b62",
+    intro:
+      "A thoughtful expression of gratitude, built around the little things that mean a lot.",
+    designs: [
+      {
+        id: "design-1",
+        name: "The Thank-you Letter",
+        description: "A warm letter that says what matters.",
+        eyebrow: "I APPRECIATE YOU",
+        title: "You make a difference",
+        detail: "A heartfelt letter",
+      },
+      {
+        id: "design-2",
+        name: "The Warm Glow",
+        description: "A cinematic, gentle expression of gratitude.",
+        eyebrow: "A MOMENT FOR YOU",
+        title: "This is my way of saying thanks",
+        detail: "A soft cinematic opening",
+      },
+      {
+        id: "design-3",
+        name: "The Little Things",
+        description: "A collection of reasons and memories.",
+        eyebrow: "BECAUSE OF YOU",
+        title: "All the things I remember",
+        detail: "A reasons-and-memories layout",
+      },
+      {
+        id: "design-4",
+        name: "The Keepsake",
+        description: "A refined keepsake with a lasting message.",
+        eyebrow: "WITH GRATITUDE",
+        title: "Your kindness stays with me",
+        detail: "A minimal keepsake structure",
+      },
+    ],
+  },
+
+  proposal: {
+    label: "A proposal moment",
+    symbol: "◇",
+    accent: "#b68d72",
+    intro:
+      "A carefully paced moment that builds toward one unforgettable question.",
+    designs: [
+      {
+        id: "design-1",
+        name: "The Proposal Letter",
+        description: "A personal story that leads to the question.",
+        eyebrow: "TO MY FUTURE",
+        title: "There is something I want to ask",
+        detail: "A letter-to-question flow",
+      },
+      {
+        id: "design-2",
+        name: "The Big Question",
+        description: "A cinematic build-up to the final reveal.",
+        eyebrow: "ONE QUESTION",
+        title: "A moment worth waiting for",
+        detail: "A dramatic reveal sequence",
+      },
+      {
+        id: "design-3",
+        name: "Our Chapters",
+        description: "A visual journey through your relationship.",
+        eyebrow: "OUR STORY SO FAR",
+        title: "Every chapter led to you",
+        detail: "A memory-led proposal",
+      },
+      {
+        id: "design-4",
+        name: "The Ring Moment",
+        description: "An elegant, focused presentation of the question.",
+        eyebrow: "FOREVER STARTS HERE",
+        title: "Will you build a life with me?",
+        detail: "A refined question reveal",
+      },
+    ],
+  },
+
+  memory: {
+    label: "A memory collection",
+    symbol: "▧",
+    accent: "#9b896d",
+    intro: "A reflective journey through moments worth keeping close.",
+    designs: [
+      {
+        id: "design-1",
+        name: "The Memory Letter",
+        description: "A letter that introduces a meaningful memory.",
+        eyebrow: "REMEMBER THIS",
+        title: "Some moments never leave",
+        detail: "A reflective letter opening",
+      },
+      {
+        id: "design-2",
+        name: "The Time Capsule",
+        description: "A cinematic trip back into a moment in time.",
+        eyebrow: "BACK TO THAT DAY",
+        title: "If we could visit it again",
+        detail: "A time-capsule opening",
+      },
+      {
+        id: "design-3",
+        name: "The Memory Archive",
+        description: "A layered archive of photos and stories.",
+        eyebrow: "FRAGMENTS WE KEEP",
+        title: "A life in little moments",
+        detail: "An archive and collage layout",
+      },
+      {
+        id: "design-4",
+        name: "The Lasting Page",
+        description: "A quiet editorial keepsake for a special story.",
+        eyebrow: "KEPT CLOSE",
+        title: "A page I will return to",
+        detail: "A minimalist keepsake",
+      },
+    ],
+  },
+
+  other: {
+    label: "A personal surprise",
+    symbol: "✳",
+    accent: "#8d83a8",
+    intro:
+      "A flexible personal experience shaped around the meaning behind your idea.",
+    designs: [
+      {
+        id: "design-1",
+        name: "The Personal Note",
+        description: "A direct and heartfelt message-led experience.",
+        eyebrow: "MADE FOR YOU",
+        title: "There is something to share",
+        detail: "A personal letter structure",
+      },
+      {
+        id: "design-2",
+        name: "The Unexpected",
+        description: "A cinematic surprise with a strong opening.",
+        eyebrow: "SOMETHING DIFFERENT",
+        title: "You did not see this coming",
+        detail: "A surprise-first structure",
+      },
+      {
+        id: "design-3",
+        name: "The Storyboard",
+        description: "A visual sequence built from your own idea.",
+        eyebrow: "A STORY IN MOMENTS",
+        title: "Let me show you",
+        detail: "A visual story sequence",
+      },
+      {
+        id: "design-4",
+        name: "The Signature",
+        description: "A restrained, elegant presentation of your message.",
+        eyebrow: "JUST BECAUSE",
+        title: "A little something meaningful",
+        detail: "A clean editorial layout",
+      },
+    ],
+  },
+};
+
+const designNumbers = ["01", "02", "03", "04"] as const;
+
+export default function ExperienceSelector({
+  occasion,
+  value,
+  onChange,
+}: Props) {
+  const details = occasionDetails[occasion] ?? occasionDetails.other;
+
   return (
-    <section className="experience-selector">
-      <div className="selector-heading">
+    <section
+      className="experience-design-picker"
+      aria-label={`${details.label} designs`}
+    >
+      <div className="design-picker-heading">
         <div>
-          <span className="selector-eyebrow">
-            <Sparkles size={12} aria-hidden="true" />
-            CHOOSE YOUR EXPERIENCE
+          <span className="design-picker-kicker">
+            CHOOSE THE EXPERIENCE STYLE
           </span>
-          <h2>Give your feelings their own little world.</h2>
-          <p>
-            Four different atmospheres. Choose the one that expresses your
-            moment best.
-          </p>
+          <h3>{details.label}</h3>
+          <p>{details.intro}</p>
         </div>
-        <div className="heading-decoration" aria-hidden="true">
-          <Sparkles size={23} />
-        </div>
+        <span className="design-count">04 DESIGNS</span>
       </div>
 
-      <div
-        className="experience-options"
-        role="group"
-        aria-label="Experience themes"
-      >
-        {experiences.map((experience) => {
-          const selected = value === experience.id;
-          const Icon = experience.Icon;
+      <div className="experience-design-grid">
+        {details.designs.map((design, index) => {
+          const selected = value === design.id;
 
           return (
             <button
               type="button"
-              key={experience.id}
-              className={`experience-option ${experience.className} ${
-                selected ? "selected" : ""
+              key={design.id}
+              className={`experience-design-option design-option-${design.id} ${
+                selected ? "is-selected" : ""
               }`}
-              onClick={() => onChange(experience.id)}
+              onClick={() => onChange(design.id)}
               aria-pressed={selected}
-              aria-label={`${experience.name}. ${experience.description}`}
             >
-              <div className="experience-art">
-                <div className="art-decoration decoration-one" />
-                <div className="art-decoration decoration-two" />
-                <div className="art-decoration decoration-three" />
+              <div
+                className={`design-art design-art-${design.id}`}
+                style={{ "--design-accent": details.accent } as CSSProperties}
+              >
+                <span className="design-art-index">{designNumbers[index]}</span>
+                <span className="design-art-symbol" aria-hidden="true">
+                  {details.symbol}
+                </span>
 
-                <div className="art-topline">
-                  <span>YELEBE</span>
-                  <Icon size={16} aria-hidden="true" />
-                </div>
+                {design.id === "design-1" && (
+                  <div className="art-letter">
+                    <i>{design.eyebrow}</i>
+                    <b>{design.title}</b>
+                    <span>{design.detail}</span>
+                    <em>♡</em>
+                  </div>
+                )}
 
-                <div className="art-center">
-                  <span className="experience-symbol">{experience.symbol}</span>
-                  <span className="art-title">{experience.name}</span>
-                  <span className="art-detail">{experience.detail}</span>
-                </div>
+                {design.id === "design-2" && (
+                  <div className="art-cinema">
+                    <span className="art-cinema-orbit" />
+                    <i>{design.eyebrow}</i>
+                    <b>{design.title}</b>
+                    <span className="art-cinema-line" />
+                    <small>{design.detail}</small>
+                  </div>
+                )}
 
-                <span className="art-bottomline">{experience.mood}</span>
+                {design.id === "design-3" && (
+                  <div className="art-collage">
+                    <span className="collage-photo collage-photo-one">
+                      {details.symbol}
+                    </span>
+                    <span className="collage-photo collage-photo-two">✧</span>
+                    <span className="collage-photo collage-photo-three">
+                      {details.symbol}
+                    </span>
+                    <b>{design.title}</b>
+                    <small>{design.eyebrow}</small>
+                  </div>
+                )}
 
-                {selected && (
-                  <span className="experience-selected" aria-label="Selected">
-                    <Check size={15} strokeWidth={3} />
-                  </span>
+                {design.id === "design-4" && (
+                  <div className="art-minimal">
+                    <span className="minimal-rule" />
+                    <i>{design.eyebrow}</i>
+                    <b>{design.title}</b>
+                    <small>{design.detail}</small>
+                    <span className="minimal-seal">{details.symbol}</span>
+                  </div>
                 )}
               </div>
 
-              <div className="experience-option-info">
-                <div className="option-title-row">
-                  <strong>{experience.name}</strong>
-                  {selected && <span className="selected-label">SELECTED</span>}
+              <div className="design-option-copy">
+                <div className="design-option-title">
+                  <b>{design.name}</b>
+                  {selected ? (
+                    <span className="design-selected">
+                      <Check size={13} />
+                    </span>
+                  ) : (
+                    <ArrowUpRight size={15} />
+                  )}
                 </div>
-                <span>{experience.description}</span>
-                <div className="option-footer">
-                  <span className="option-mood">{experience.mood}</span>
-                  <span className="option-arrow" aria-hidden="true">
-                    ↗
-                  </span>
-                </div>
+                <p>{design.description}</p>
               </div>
             </button>
           );
@@ -146,369 +560,430 @@ export default function ExperienceSelector({ value, onChange }: Props) {
       </div>
 
       <style jsx>{`
-        .experience-selector {
+        .experience-design-picker {
           width: 100%;
-          color: var(--foreground);
+          color: #24232a;
         }
 
-        .selector-heading {
+        .design-picker-heading {
           display: flex;
-          align-items: flex-start;
+          align-items: flex-end;
           justify-content: space-between;
           gap: 18px;
-          margin-bottom: 23px;
+          margin-bottom: 17px;
         }
 
-        .selector-eyebrow {
-          display: inline-flex;
-          align-items: center;
-          gap: 7px;
-          color: var(--accent, #b76e91);
-          font-size: 10px;
-          font-weight: 850;
-          letter-spacing: 2px;
+        .design-picker-kicker {
+          display: block;
+          margin-bottom: 7px;
+          color: #8b7d82;
+          font-size: 9px;
+          font-weight: 800;
+          letter-spacing: 1.7px;
         }
 
-        .selector-heading h2 {
-          margin: 10px 0 8px;
-          font-size: clamp(20px, 4vw, 27px);
-          line-height: 1.25;
+        .design-picker-heading h3 {
+          margin: 0;
+          font-family: Georgia, serif;
+          font-size: clamp(21px, 3vw, 27px);
+          font-weight: 500;
           letter-spacing: -0.7px;
         }
 
-        .selector-heading p {
-          margin: 0;
-          max-width: 520px;
-          color: var(--muted);
-          font-size: 13px;
-          line-height: 1.7;
+        .design-picker-heading p {
+          max-width: 540px;
+          margin: 6px 0 0;
+          color: #77717a;
+          font-size: 12px;
+          line-height: 1.65;
         }
 
-        .heading-decoration {
-          display: grid;
-          place-items: center;
-          width: 43px;
-          height: 43px;
-          flex-shrink: 0;
-          border-radius: 14px;
-          background: color-mix(
-            in srgb,
-            var(--accent, #b76e91) 12%,
-            transparent
-          );
-          color: var(--accent, #b76e91);
+        .design-count {
+          flex: none;
+          padding: 7px 10px;
+          border: 1px solid #e9e2e4;
+          border-radius: 30px;
+          color: #847b80;
+          font-size: 9px;
+          font-weight: 800;
+          letter-spacing: 1px;
         }
 
-        .experience-options {
+        .experience-design-grid {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 15px;
+          gap: 13px;
         }
 
-        .experience-option {
+        .experience-design-option {
           min-width: 0;
-          padding: 0;
           overflow: hidden;
-          text-align: left;
-          border: 2px solid var(--border, #e8e5eb);
-          border-radius: 17px;
-          background: var(--card, white);
+          padding: 0;
+          border: 1px solid #e9e4e5;
+          border-radius: 15px;
+          background: #fff;
           color: inherit;
+          text-align: left;
           cursor: pointer;
           transition:
-            border-color 0.22s ease,
-            transform 0.22s ease,
-            box-shadow 0.22s ease;
+            border-color 0.2s,
+            box-shadow 0.2s,
+            transform 0.2s;
         }
 
-        .experience-option:hover {
-          transform: translateY(-3px);
-          box-shadow: 0 12px 28px #00000012;
+        .experience-design-option:hover {
+          transform: translateY(-2px);
+          border-color: #c8aab4;
+          box-shadow: 0 12px 28px #2a17200d;
         }
 
-        .experience-option:focus-visible {
-          outline: 3px solid var(--accent, #b76e91);
-          outline-offset: 4px;
+        .experience-design-option.is-selected {
+          border: 2px solid #9e657b;
+          box-shadow: 0 0 0 3px #9e657b12;
         }
 
-        .experience-option.selected {
-          border-color: var(--accent, #b76e91);
-          box-shadow:
-            0 0 0 3px
-              color-mix(in srgb, var(--accent, #b76e91) 13%, transparent),
-            0 10px 25px #0000000d;
-        }
-
-        .experience-art {
+        .design-art {
           position: relative;
-          min-height: 190px;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          align-items: center;
-          padding: 15px 18px 13px;
+          display: grid;
+          min-height: 176px;
           overflow: hidden;
-          isolation: isolate;
+          place-items: center;
+          padding: 16px;
+          background: radial-gradient(
+            circle at 50% 38%,
+            color-mix(in srgb, var(--design-accent) 22%, white),
+            #f5f0ef 70%
+          );
+          color: #3a3035;
         }
 
-        .rose .experience-art {
-          background:
-            radial-gradient(ellipse at 50% 65%, #f3b8c9 0%, transparent 48%),
-            linear-gradient(145deg, #573246, #a65e7d 60%, #d49aae);
-          color: #fff5f8;
-        }
-
-        .sunshine .experience-art {
-          background:
-            radial-gradient(circle at 50% 60%, #ffe8a9 0%, transparent 40%),
-            linear-gradient(145deg, #92522f, #d99a53 60%, #f1c98b);
-          color: #fff9e9;
-        }
-
-        .forest .experience-art {
-          background:
-            radial-gradient(ellipse at 50% 65%, #a9c7a0 0%, transparent 45%),
-            linear-gradient(145deg, #263f35, #527d65 60%, #9bb39a);
-          color: #f4fff4;
-        }
-
-        .midnight .experience-art {
-          background:
-            radial-gradient(circle at 50% 55%, #77709d 0%, transparent 38%),
-            linear-gradient(145deg, #17172d, #343252 60%, #77708f);
-          color: #f8f4ff;
-        }
-
-        .art-topline,
-        .art-bottomline,
-        .art-center {
-          position: relative;
-          z-index: 2;
-        }
-
-        .art-topline {
-          width: 100%;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
+        .design-art-index {
+          position: absolute;
+          z-index: 3;
+          top: 10px;
+          left: 12px;
+          color: #74646c;
           font-size: 9px;
-          font-weight: 850;
-          letter-spacing: 4px;
-          opacity: 0.85;
-        }
-
-        .art-center {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          text-align: center;
-          gap: 6px;
-        }
-
-        .experience-symbol {
-          font-family: Georgia, serif;
-          font-size: 59px;
-          line-height: 1;
-          text-shadow: 0 7px 24px #0003;
-          animation: float-symbol 4s ease-in-out infinite;
-        }
-
-        .art-title {
-          font-family: Georgia, serif;
-          font-size: clamp(17px, 2.5vw, 22px);
-          font-style: italic;
-          font-weight: 600;
-          text-shadow: 0 3px 15px #0003;
-        }
-
-        .art-detail {
-          font-size: 10px;
-          opacity: 0.85;
-          letter-spacing: 0.3px;
-        }
-
-        .art-bottomline {
-          font-size: 8px;
           font-weight: 800;
-          letter-spacing: 2px;
+          letter-spacing: 1.4px;
+        }
+
+        .design-art-symbol {
+          position: absolute;
+          top: 10px;
+          right: 15px;
+          color: var(--design-accent);
+          font-family: Georgia, serif;
+          font-size: 28px;
           opacity: 0.8;
         }
 
-        .art-decoration {
-          position: absolute;
-          z-index: 0;
-          border: 1px solid #ffffff30;
-          border-radius: 50%;
-          pointer-events: none;
-        }
-
-        .decoration-one {
-          width: 180px;
-          height: 180px;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-        }
-
-        .decoration-two {
-          width: 235px;
-          height: 235px;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          border-style: dashed;
-          opacity: 0.5;
-        }
-
-        .decoration-three {
-          width: 280px;
-          height: 280px;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          opacity: 0.25;
-        }
-
-        .sunshine .decoration-one {
-          border-radius: 38%;
-          transform: translate(-50%, -50%) rotate(25deg);
-        }
-
-        .forest .decoration-one {
-          border-radius: 45% 55% 50% 40%;
-          transform: translate(-50%, -50%) rotate(35deg);
-        }
-
-        .midnight .decoration-one {
-          border-style: dashed;
-        }
-
-        .experience-selected {
-          position: absolute;
-          top: 12px;
-          right: 12px;
-          z-index: 3;
-          display: grid;
-          place-items: center;
-          width: 29px;
-          height: 29px;
-          border-radius: 50%;
-          background: white;
-          color: #473044;
-          box-shadow: 0 3px 10px #0002;
-        }
-
-        .experience-option-info {
+        .art-letter {
           display: flex;
+          width: 76%;
+          min-height: 130px;
           flex-direction: column;
-          gap: 7px;
-          padding: 14px 15px 12px;
+          justify-content: center;
+          gap: 9px;
+          padding: 16px;
+          border: 1px solid #fff;
+          background: #fffdf9e8;
+          box-shadow: 0 13px 30px #47313a18;
+          transform: rotate(-2deg);
+          text-align: center;
         }
 
-        .option-title-row {
+        .art-letter i,
+        .art-cinema i,
+        .art-minimal i {
+          color: var(--design-accent);
+          font-size: 7px;
+          font-style: normal;
+          font-weight: 800;
+          letter-spacing: 1.4px;
+        }
+
+        .art-letter b {
+          font-family: Georgia, serif;
+          font-size: 17px;
+          font-weight: 500;
+          line-height: 1.15;
+        }
+
+        .art-letter span,
+        .art-letter em {
+          color: #8d7c82;
+          font-size: 8px;
+          font-style: normal;
+        }
+
+        .art-letter em {
+          color: var(--design-accent);
+          font-size: 18px;
+        }
+
+        .art-cinema {
+          position: relative;
           display: flex;
-          justify-content: space-between;
+          width: 100%;
+          min-height: 144px;
+          flex-direction: column;
           align-items: center;
+          justify-content: center;
+          gap: 9px;
+          overflow: hidden;
+          padding: 14px;
+          background: linear-gradient(145deg, #1c1d28, #3d3038);
+          color: white;
+          text-align: center;
+        }
+
+        .art-cinema-orbit {
+          position: absolute;
+          width: 140px;
+          height: 140px;
+          border: 1px solid
+            color-mix(in srgb, var(--design-accent) 70%, transparent);
+          border-radius: 50%;
+          box-shadow: 0 0 45px
+            color-mix(in srgb, var(--design-accent) 24%, transparent);
+        }
+
+        .art-cinema i,
+        .art-cinema b,
+        .art-cinema small,
+        .art-cinema-line {
+          position: relative;
+        }
+
+        .art-cinema b {
+          max-width: 210px;
+          font-family: Georgia, serif;
+          font-size: 19px;
+          font-weight: 500;
+          line-height: 1.1;
+        }
+
+        .art-cinema-line {
+          width: 45px;
+          height: 1px;
+          background: var(--design-accent);
+        }
+
+        .art-cinema small {
+          color: #c9bdc2;
+          font-size: 8px;
+        }
+
+        .art-collage {
+          position: relative;
+          width: 100%;
+          min-height: 144px;
+        }
+
+        .collage-photo {
+          position: absolute;
+          display: grid;
+          width: 65px;
+          height: 83px;
+          place-items: center;
+          border: 5px solid #fff;
+          background: color-mix(in srgb, var(--design-accent) 25%, #f4eae4);
+          box-shadow: 0 9px 20px #33202a1c;
+          color: var(--design-accent);
+          font-family: Georgia, serif;
+          font-size: 25px;
+        }
+
+        .collage-photo-one {
+          top: 12px;
+          left: 10%;
+          transform: rotate(-11deg);
+        }
+
+        .collage-photo-two {
+          top: 2px;
+          left: calc(50% - 30px);
+          background: #fffaf0;
+          transform: rotate(5deg);
+        }
+
+        .collage-photo-three {
+          top: 17px;
+          right: 9%;
+          transform: rotate(12deg);
+        }
+
+        .art-collage b,
+        .art-collage small {
+          position: absolute;
+          right: 0;
+          left: 0;
+          text-align: center;
+        }
+
+        .art-collage b {
+          bottom: 12px;
+          color: #493b42;
+          font-family: Georgia, serif;
+          font-size: 15px;
+          font-weight: 500;
+        }
+
+        .art-collage small {
+          bottom: 0;
+          color: #8a7b82;
+          font-size: 7px;
+          letter-spacing: 1px;
+        }
+
+        .art-minimal {
+          position: relative;
+          display: flex;
+          width: 100%;
+          min-height: 144px;
+          flex-direction: column;
+          align-items: flex-start;
+          justify-content: center;
+          gap: 10px;
+          padding: 20px 24px;
+          background: #f7f5f0;
+          text-align: left;
+        }
+
+        .minimal-rule {
+          width: 35px;
+          height: 2px;
+          background: var(--design-accent);
+        }
+
+        .art-minimal b {
+          max-width: 220px;
+          font-family: Georgia, serif;
+          font-size: 21px;
+          font-weight: 400;
+          line-height: 1.08;
+        }
+
+        .art-minimal small {
+          color: #8a7d80;
+          font-size: 8px;
+        }
+
+        .minimal-seal {
+          position: absolute;
+          right: 20px;
+          bottom: 15px;
+          color: var(--design-accent);
+          font-size: 22px;
+          opacity: 0.7;
+        }
+
+        .design-option-copy {
+          padding: 12px 13px 14px;
+        }
+
+        .design-option-title {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
           gap: 8px;
+          color: #332b30;
+          font-size: 12px;
         }
 
-        .experience-option-info strong {
-          font-size: 13px;
-          font-weight: 800;
+        .design-option-title svg {
+          flex: none;
+          color: #9b7a87;
         }
 
-        .selected-label {
-          flex-shrink: 0;
-          color: var(--accent, #b76e91);
-          font-size: 8px;
-          font-weight: 900;
-          letter-spacing: 1px;
+        .design-selected {
+          display: grid;
+          width: 21px;
+          height: 21px;
+          place-items: center;
+          border-radius: 50%;
+          background: #9e657b;
+          color: #fff;
         }
 
-        .experience-option-info > span {
-          min-height: 35px;
-          color: var(--muted);
-          font-size: 11px;
-          line-height: 1.6;
+        .design-selected svg {
+          color: #fff;
         }
 
-        .option-footer {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding-top: 9px;
-          margin-top: 2px;
-          border-top: 1px solid var(--border, #e8e5eb);
+        .design-option-copy p {
+          margin: 5px 0 0;
+          color: #817981;
+          font-size: 10px;
+          line-height: 1.55;
         }
 
-        .option-mood {
-          color: var(--muted);
-          font-size: 8px;
-          font-weight: 800;
-          letter-spacing: 1px;
-        }
-
-        .option-arrow {
-          color: var(--accent, #b76e91);
-          font-size: 16px;
-          transition: transform 0.2s ease;
-        }
-
-        .experience-option:hover .option-arrow {
-          transform: translate(2px, -2px);
-        }
-
-        @keyframes float-symbol {
-          0%,
-          100% {
-            transform: translateY(0);
-          }
-          50% {
-            transform: translateY(-5px);
-          }
-        }
-
-        @media (max-width: 540px) {
-          .experience-options {
-            gap: 11px;
+        @media (max-width: 560px) {
+          .experience-design-grid {
+            gap: 9px;
           }
 
-          .experience-art {
-            min-height: 155px;
-            padding: 12px;
+          .design-art {
+            min-height: 145px;
+            padding: 10px;
           }
 
-          .experience-symbol {
-            font-size: 46px;
+          .art-letter {
+            width: 88%;
+            min-height: 116px;
+            padding: 11px;
           }
 
-          .art-title {
+          .art-letter b {
+            font-size: 15px;
+          }
+
+          .art-cinema {
+            min-height: 124px;
+          }
+
+          .art-cinema b {
             font-size: 16px;
           }
 
-          .experience-option-info {
-            padding: 11px;
+          .collage-photo {
+            width: 51px;
+            height: 68px;
+          }
+
+          .art-collage {
+            min-height: 124px;
+          }
+
+          .art-minimal {
+            min-height: 124px;
+            padding: 14px;
+          }
+
+          .art-minimal b {
+            font-size: 17px;
+          }
+
+          .design-option-copy {
+            padding: 10px;
+          }
+
+          .design-option-title {
+            font-size: 11px;
+          }
+
+          .design-option-copy p {
+            font-size: 9px;
           }
         }
 
-        @media (max-width: 380px) {
-          .experience-options {
+        @media (max-width: 360px) {
+          .experience-design-grid {
             grid-template-columns: 1fr;
           }
 
-          .experience-art {
-            min-height: 175px;
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .experience-option,
-          .option-arrow {
-            transition: none;
-          }
-
-          .experience-symbol {
-            animation: none;
+          .design-art {
+            min-height: 165px;
           }
         }
       `}</style>
