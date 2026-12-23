@@ -301,15 +301,11 @@ export default function Creator() {
           setContent({
             ...DEFAULT_CONTENT,
             ...item.content,
-
-            // Older experiences without a design ID use the first design.
             designId: item.content?.designId || "design-1",
-
             effects: {
               ...DEFAULT_CONTENT.effects,
               ...item.content?.effects,
             },
-
             photos: item.content?.photos || [],
           });
         }
@@ -330,7 +326,6 @@ export default function Creator() {
     setOccasionChosen(true);
     setNotice("");
 
-    // A different occasion starts with its first design.
     setContent((prev) => ({
       ...prev,
       designId: "design-1",
@@ -784,8 +779,6 @@ export default function Creator() {
             </button>
           </div>
 
-          {/* DESIGN SELECTION */}
-
           <div className="editor-section experience-selection">
             <label>Choose your experience design</label>
 
@@ -800,8 +793,6 @@ export default function Creator() {
               onChange={(designId) => patch("designId", designId)}
             />
           </div>
-
-          {/* COLOR THEME SELECTION */}
 
           <div className="editor-section theme-selection">
             <label>
@@ -1214,6 +1205,19 @@ export default function Creator() {
         </aside>
       </div>
 
+      {/* MOBILE PREVIEW ACTION */}
+      <div className="mobile-preview-action">
+        <button
+          type="button"
+          className="button button-primary"
+          onClick={() => setPreview(true)}
+          aria-label="Preview your complete mini-website"
+        >
+          <Eye size={18} />
+          Preview mini-website
+        </button>
+      </div>
+
       <style jsx>{`
         .theme-selection > label {
           display: block;
@@ -1293,6 +1297,39 @@ export default function Creator() {
         .theme-check {
           flex-shrink: 0;
           color: var(--accent, #b76e91);
+        }
+
+        /* Hidden on desktop; visible on mobile. */
+        .mobile-preview-action {
+          display: none;
+        }
+
+        @media (max-width: 760px) {
+          .creator-page:not(.occasion-page) {
+            padding-bottom: calc(100px + env(safe-area-inset-bottom));
+          }
+
+          .mobile-preview-action {
+            display: block;
+            position: fixed;
+            left: 16px;
+            right: 16px;
+            bottom: calc(12px + env(safe-area-inset-bottom));
+            z-index: 1000;
+          }
+
+          .mobile-preview-action button {
+            width: 100%;
+            min-height: 54px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 700;
+            box-shadow: 0 5px 24px rgba(40, 25, 35, 0.2);
+          }
         }
 
         @media (max-width: 420px) {
