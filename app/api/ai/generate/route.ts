@@ -5,7 +5,7 @@ import { activePlan } from "@/lib/experience-policy";
 
 export const runtime = "nodejs";
 
-const DEFAULT_AI_MODEL = "gemini-2.5-flash";
+const DEFAULT_AI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_API_URL =
   "https://generativelanguage.googleapis.com/v1beta/models";
 
