@@ -3,16 +3,17 @@ import { requireUser, jsonError } from "@/lib/supabase/server";
 import blueprints from "@/config/blueprints.json";
 import { activePlan } from "@/lib/experience-policy";
 
-const DEFAULT_AI_BASE_URL = "https://api.groq.com/openai/v1";
-const DEFAULT_AI_MODEL = "llama-3.3-70b-versatile";
+export const runtime = "nodejs";
+
+const DEFAULT_AI_MODEL = "gemini-2.5-flash";
+const GEMINI_API_URL =
+  "https://generativelanguage.googleapis.com/v1beta/models";
 
 const MAX_PROMPT_LENGTH = 1800;
-
 const allowedThemes = ["midnight", "sunshine", "rose", "forest"];
 
 function cleanText(value: unknown, maxLength: number, fallback = "") {
   if (typeof value !== "string") return fallback;
-
   return value.trim().slice(0, maxLength);
 }
 
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
     // Authenticate the creator.
     const user = await requireUser(req);
 
-    // AI-assisted creation remains a Premium feature.
+    // AI-assisted creation is Premium-only.
     if (activePlan(user.profile) !== "premium") {
       return NextResponse.json(
         {
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
 
-    const prompt = cleanText(body.prompt, MAX_PROMPT_LENGTH);
+    const prompt = cleanText(body?.prompt, MAX_PROMPT_LENGTH);
 
     if (!prompt) {
       return NextResponse.json(
@@ -53,10 +54,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Validate occasion against available blueprints.
+    // Validate the occasion against available blueprints.
     const availableBlueprints = blueprints.occasions as Record<string, any>;
 
-    const requestedOccasion = cleanText(body.occasion, 50, "other");
+    const requestedOccasion = cleanText(body?.occasion, 50, "other");
 
     const occasion = Object.prototype.hasOwnProperty.call(
       availableBlueprints,
@@ -68,30 +69,17 @@ export async function POST(req: NextRequest) {
     const blueprint =
       availableBlueprints[occasion] || availableBlueprints.other;
 
-    const language = body.language === "am" ? "Amharic" : "English";
+    const language = body?.language === "am" ? "Amharic" : "English";
 
-    /*
-     * Provider configuration:
-     *
-     * Groq is the default OpenAI-compatible provider.
-     * You can configure its free-tier API key later.
-     *
-     * You can also switch providers using AI_API_BASE_URL
-     * and AI_MODEL without changing this route.
-     */
-    const apiKey = process.env.AI_API_KEY || process.env.GROQ_API_KEY;
-
-    const baseUrl = (
-      process.env.AI_API_BASE_URL || DEFAULT_AI_BASE_URL
-    ).replace(/\/+$/, "");
-
-    const model = process.env.AI_MODEL || DEFAULT_AI_MODEL;
+    // Gemini configuration.
+    const apiKey = process.env.GEMINI_API_KEY;
+    const model = process.env.GEMINI_MODEL || DEFAULT_AI_MODEL;
 
     if (!apiKey) {
       return NextResponse.json(
         {
           error:
-            "AI generation is not configured yet. Add your AI provider API key to the server environment.",
+            "AI generation is not configured yet. Add GEMINI_API_KEY to your server environment.",
           code: "AI_NOT_CONFIGURED",
         },
         { status: 503 },
@@ -123,25 +111,25 @@ IMPORTANT RULES:
 11. Keep the content appropriate for the selected occasion.
 12. For Amharic, use natural Amharic writing rather than
     translating English expressions word for word.
+13. Do not include explanations or commentary outside the requested content.
+14. Keep each section distinct. Do not repeat the same message in every section.
 
 OCCASION BLUEPRINT:
 ${JSON.stringify(blueprint)}
 
-Return only valid JSON with exactly these fields:
+Return a JSON object with exactly these fields:
 
 {
   "opening": "Short emotional introduction",
   "message": "Main personal message",
   "reveal": "Hidden surprise or additional emotional message",
   "closing": "Memorable closing",
-  "from": "Sender name if supplied",
-  "to": "Recipient name if supplied",
+  "from": "Sender name if supplied, otherwise empty string",
+  "to": "Recipient name if supplied, otherwise empty string",
   "theme": "rose, sunshine, forest, or midnight",
   "floatingPhotos": true,
   "confetti": true
 }
-
-Do not include Markdown, explanations, or text outside the JSON.
 `;
 
     const controller = new AbortController();
@@ -153,37 +141,43 @@ Do not include Markdown, explanations, or text outside the JSON.
     let response: Response;
 
     try {
-      response = await fetch(`${baseUrl}/chat/completions`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        signal: controller.signal,
-        body: JSON.stringify({
-          model,
-          temperature: 0.8,
-          response_format: {
-            type: "json_object",
+      response = await fetch(
+        `${GEMINI_API_URL}/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
           },
-          messages: [
-            {
-              role: "system",
-              content: systemPrompt,
+          signal: controller.signal,
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: systemPrompt }],
             },
-            {
-              role: "user",
-              content: `
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  {
+                    text: `
 Create the mini-website content using this information:
 
 ${prompt}
 
 Remember to follow the selected occasion and write in ${language}.
 `,
+                  },
+                ],
+              },
+            ],
+            generationConfig: {
+              temperature: 0.8,
+              responseMimeType: "application/json",
+              maxOutputTokens: 4096,
             },
-          ],
-        }),
-      });
+          }),
+        },
+      );
     } finally {
       clearTimeout(timeout);
     }
@@ -192,17 +186,35 @@ Remember to follow the selected occasion and write in ${language}.
       const providerError = await response.text();
 
       console.error(
-        "AI provider error:",
+        "Gemini API error:",
         response.status,
         providerError.slice(0, 1000),
       );
 
+      if (response.status === 429) {
+        return NextResponse.json(
+          {
+            error:
+              "The AI service is temporarily busy. Please try again shortly.",
+          },
+          { status: 429 },
+        );
+      }
+
+      if (response.status === 401 || response.status === 403) {
+        return NextResponse.json(
+          {
+            error:
+              "The AI service configuration is invalid. Please contact support.",
+          },
+          { status: 503 },
+        );
+      }
+
       return NextResponse.json(
         {
           error:
-            response.status === 429
-              ? "The AI service is temporarily busy. Please try again shortly."
-              : "The AI service could not generate your content. Please try again.",
+            "The AI service could not generate your content. Please try again.",
         },
         { status: 502 },
       );
@@ -210,12 +222,23 @@ Remember to follow the selected occasion and write in ${language}.
 
     const result = await response.json();
 
-    const generatedText = result.choices?.[0]?.message?.content;
+    const candidate = result.candidates?.[0];
 
-    if (typeof generatedText !== "string" || !generatedText.trim()) {
+    const generatedText = candidate?.content?.parts
+      ?.map((part: { text?: string }) => part.text || "")
+      .join("")
+      .trim();
+
+    if (!generatedText) {
+      console.error(
+        "Gemini returned no text:",
+        JSON.stringify(result.promptFeedback || {}),
+      );
+
       return NextResponse.json(
         {
-          error: "The AI provider returned an empty response.",
+          error:
+            "The AI could not generate this content. Try changing your description.",
         },
         { status: 502 },
       );
@@ -226,7 +249,7 @@ Remember to follow the selected occasion and write in ${language}.
     try {
       parsed = extractJson(generatedText);
     } catch {
-      console.error("AI returned invalid JSON.");
+      console.error("Gemini returned invalid JSON.");
 
       return NextResponse.json(
         {
@@ -267,6 +290,15 @@ Remember to follow the selected occasion and write in ${language}.
       },
     });
   } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      return NextResponse.json(
+        {
+          error: "AI generation took too long. Please try again.",
+        },
+        { status: 504 },
+      );
+    }
+
     console.error("AI generation route error:", error);
 
     return jsonError(error, "AI generation failed");
