@@ -8,6 +8,7 @@ import {
   DEFAULT_CONTENT,
   type ExperienceContent,
   type ExperienceDesignId,
+  type ExperienceLanguage,
   type Occasion,
   OCCASIONS,
 } from "@/lib/types";
@@ -237,6 +238,16 @@ export default function Creator() {
 
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
+  const [fieldBusy, setFieldBusy] = useState<
+    Record<"opening" | "message" | "reveal" | "closing", boolean>
+  >({
+    opening: false,
+    message: false,
+    reveal: false,
+    closing: false,
+  });
+
+  const [captionBusy, setCaptionBusy] = useState<Record<string, boolean>>({});
 
   const [maxPhotos, setMaxPhotos] = useState(0);
   const [isPremium, setIsPremium] = useState(false);
@@ -535,49 +546,187 @@ export default function Creator() {
     }
   }
 
+  async function requestAi(payload: Record<string, unknown>) {
+    const response = await authFetch("/api/ai/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...payload,
+        occasion,
+        outputLanguage: content.language,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "AI generation failed.");
+    }
+
+    return data;
+  }
+
   async function generate() {
     if (!isPremium) {
       setNotice("AI message assistance is a Premium feature.");
       return;
     }
 
-    if (!aiPrompt.trim()) return;
+    if (!aiPrompt.trim()) {
+      setNotice("Describe what you want to express first.");
+      return;
+    }
 
     setAiBusy(true);
     setNotice("");
 
     try {
-      const r = await authFetch("/api/ai/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: aiPrompt,
-          occasion,
-          language: content.language,
-        }),
+      const data = await requestAi({
+        action: "all",
+        prompt: aiPrompt,
       });
 
-      const d = await r.json();
+      setContent((prev) => ({
+        ...prev,
+        opening: data.content?.opening || prev.opening,
+        message: data.content?.message || prev.message,
+        reveal: data.content?.reveal || prev.reveal,
+        closing: data.content?.closing || prev.closing,
+      }));
 
-      if (!r.ok) {
-        throw new Error(d.error || "AI generation failed.");
+      setNotice(
+        "Your four message sections are ready. Review and edit them before publishing.",
+      );
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "AI generation failed.",
+      );
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  async function generateField(
+    field: "opening" | "message" | "reveal" | "closing",
+  ) {
+    if (!isPremium) {
+      setNotice("AI message assistance is a Premium feature.");
+      return;
+    }
+
+    if (!aiPrompt.trim()) {
+      setNotice("Describe what you want to express in the AI prompt first.");
+      return;
+    }
+
+    setFieldBusy((prev) => ({ ...prev, [field]: true }));
+    setNotice("");
+
+    try {
+      const data = await requestAi({
+        action: "field",
+        field,
+        prompt: aiPrompt,
+        currentContent: content,
+      });
+
+      if (!data.value) {
+        throw new Error("The AI returned an empty section. Please try again.");
       }
 
       setContent((prev) => ({
         ...prev,
-        opening: d.content.opening || prev.opening,
-        message: d.content.message || prev.message,
-        reveal: d.content.reveal || prev.reveal,
-        closing: d.content.closing || prev.closing,
+        [field]: data.value,
       }));
 
       setNotice(
-        "Your message draft is ready. You can edit it to make it yours.",
+        `${field[0].toUpperCase()}${field.slice(1)} generated. You can edit it now.`,
       );
-    } catch (e) {
-      setNotice(e instanceof Error ? e.message : "AI generation failed.");
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "AI generation failed.",
+      );
     } finally {
-      setAiBusy(false);
+      setFieldBusy((prev) => ({ ...prev, [field]: false }));
+    }
+  }
+
+  function fileToDataUrl(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          resolve(reader.result);
+        } else {
+          reject(new Error("Could not read this photo."));
+        }
+      };
+
+      reader.onerror = () => reject(new Error("Could not read this photo."));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function generatePhotoCaption(photoId: string) {
+    if (!isPremium) {
+      setNotice("AI photo captions are a Premium feature.");
+      return;
+    }
+
+    const photo = content.photos.find((item) => item.id === photoId);
+
+    if (!photo) return;
+
+    setCaptionBusy((prev) => ({ ...prev, [photoId]: true }));
+    setNotice("");
+
+    try {
+      const imageResponse = await fetch(photo.url);
+
+      if (!imageResponse.ok) {
+        throw new Error("Could not load this photo. Try uploading it again.");
+      }
+
+      const image = await fileToDataUrl(await imageResponse.blob());
+
+      const languageName =
+        content.language === "am"
+          ? "Amharic"
+          : content.language === "ti"
+            ? "Tigrinya"
+            : "English";
+
+      const prompt =
+        aiPrompt.trim() ||
+        `Create a short ${languageName} caption for this photo, suitable for a ${occasion} experience. Describe only what is visible.`;
+
+      const data = await requestAi({
+        action: "caption",
+        prompt,
+        image,
+      });
+
+      if (!data.caption) {
+        throw new Error("The AI could not create a caption. Please try again.");
+      }
+
+      setContent((prev) => ({
+        ...prev,
+        photos: prev.photos.map((item) =>
+          item.id === photoId ? { ...item, caption: data.caption } : item,
+        ),
+      }));
+
+      setNotice("Photo caption generated. You can edit it before publishing.");
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Could not generate the photo caption.",
+      );
+    } finally {
+      setCaptionBusy((prev) => ({ ...prev, [photoId]: false }));
     }
   }
 
@@ -889,6 +1038,13 @@ export default function Creator() {
               >
                 አማርኛ
               </button>
+              <button
+                type="button"
+                className={content.language === "ti" ? "selected" : ""}
+                onClick={() => patch("language", "ti" as ExperienceLanguage)}
+              >
+                ትግርኛ
+              </button>
             </div>
           </div>
 
@@ -901,7 +1057,16 @@ export default function Creator() {
               maxLength={120}
               onChange={(e) => patch("opening", e.target.value)}
             />
-
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => void generateField("opening")}
+              disabled={
+                !isPremium || !aiPrompt.trim() || fieldBusy.opening || aiBusy
+              }
+            >
+              {fieldBusy.opening ? "Generating..." : "Generate opening with AI"}
+            </button>
             <small>
               The words that welcome the recipient into your mini-website.
             </small>
@@ -918,9 +1083,19 @@ export default function Creator() {
               onChange={(e) => patch("message", e.target.value)}
               placeholder={guidance.messagePlaceholder}
             />
-
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => void generateField("message")}
+              disabled={
+                !isPremium || !aiPrompt.trim() || fieldBusy.message || aiBusy
+              }
+            >
+              {fieldBusy.opening ? "Generating..." : "Generate message with AI"}
+            </button>
             <small>
-              Write from your heart. English and Amharic are both welcome.
+              Write from your heart. English, Amharic and Tigrigna are both
+              welcome.
             </small>
           </div>
 
@@ -935,7 +1110,16 @@ export default function Creator() {
               onChange={(e) => patch("reveal", e.target.value)}
               placeholder="Add something special for the recipient to discover..."
             />
-
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => void generateField("reveal")}
+              disabled={
+                !isPremium || !aiPrompt.trim() || fieldBusy.reveal || aiBusy
+              }
+            >
+              {fieldBusy.opening ? "Generating..." : "Generate reveal with AI"}
+            </button>
             <small>
               This message is revealed as part of the recipient's experience.
             </small>
@@ -950,7 +1134,16 @@ export default function Creator() {
               maxLength={240}
               onChange={(e) => patch("closing", e.target.value)}
             />
-
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => void generateField("closing")}
+              disabled={
+                !isPremium || !aiPrompt.trim() || fieldBusy.closing || aiBusy
+              }
+            >
+              {fieldBusy.opening ? "Generating..." : "Generate closing with AI"}
+            </button>
             <small>Leave the recipient with a final thought or feeling.</small>
           </div>
 
@@ -1090,6 +1283,18 @@ export default function Creator() {
                       />
 
                       <small>Photo caption</small>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => void generatePhotoCaption(photo.id)}
+                        disabled={
+                          !!captionBusy[photo.id] || aiBusy || !isPremium
+                        }
+                      >
+                        {captionBusy[photo.id]
+                          ? "Generating caption..."
+                          : "Generate caption with AI"}
+                      </button>
                     </div>
 
                     <button

@@ -1,6 +1,6 @@
 "use client";
 import ExperienceDesignStyles from "./ExperienceDesignStyles";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useParams } from "next/navigation";
 import type { ExperienceContent } from "@/lib/types";
 import {
@@ -92,12 +92,598 @@ const themeContent = {
   },
 } as const;
 
+type RecipientLanguage = "en" | "am" | "ti";
+
+// Static recipient-facing copy is translated at the presentation layer. Creator
+// supplied fields (to/from/opening/message/reveal/closing/photo captions) are
+// deliberately left untouched so a recipient sees the sender's own words.
+const RECIPIENT_COPY: Record<string, { am: string; ti: string }> = {
+  "MAKE EVERY MOMENT MEAN MORE": {
+    am: "እያንዳንዱን አፍታ የበለጠ ትርጉም ያለው ያድርጉ",
+    ti: "ንነፍሲ ወከፍ ቅጽበት ዝያዳ ትርጉም ዘለዎ ግበሮ",
+  },
+  "Report received": { am: "ሪፖርቱ ደርሶናል", ti: "ጸብጻብኩም ተቐቢልናዮ" },
+  "Report this experience": {
+    am: "ይህን ተሞክሮ ሪፖርት አድርግ",
+    ti: "ነዚ ተመኩሮ ሪፖርት ግበር",
+  },
+  "FOR ALL THE LITTLE THINGS": {
+    am: "ለእነዚያ ሁሉ ትንንሽ ነገሮች",
+    ti: "ንኹሎም እቶም ንኣሽቱ ነገራት",
+  },
+  "A LITTLE SOMETHING I OWE YOU": {
+    am: "ልሰጥህ የሚገባኝ ትንሽ ነገር",
+    ti: "ክህበካ ዝግበኣኒ ንእሽቶ ነገር",
+  },
+  "This is for": { am: "ይህ ለ", ti: "እዚ ን" },
+  "REVEAL MY THANKS": { am: "ምስጋናዬን ክፈት", ti: "ምስጋናይ ግለጽ" },
+  "THERE IS SOMETHING I WANT YOU TO KNOW": {
+    am: "እንድታውቀው የምፈልገው ነገር አለ",
+    ti: "ክትፈልጦ ዝደሊ ነገር ኣሎ",
+  },
+  "A NOTE FROM THE HEART": { am: "ከልብ የተጻፈ መልእክት", ti: "ካብ ልቢ ዝተጻሕፈ መልእኽቲ" },
+  "Thank you,": { am: "አመሰግናለሁ፣", ti: "የቐንየለይ፣" },
+  "WHAT I WANT YOU TO REMEMBER": { am: "እንድታስታውሰው የምፈልገው", ti: "ክትዝክሮ ዝደሊ" },
+  "Some things should never go unsaid.": {
+    am: "አንዳንድ ነገሮች ሳይነገሩ መቅረት የለባቸውም።",
+    ti: "ገለ ነገራት ከይተነግሩ ክተርፉ የብሎምን።",
+  },
+  "Your kindness": { am: "ደግነትህ", ti: "ሕያውነትካ" },
+  "Your presence": { am: "መኖርህ", ti: "ምህላውካ" },
+  "The little things": { am: "ትንንሽ ነገሮች", ti: "እቶም ንኣሽቱ ነገራት" },
+  "More than a simple thank you.": {
+    am: "ከቀላል ምስጋና በላይ።",
+    ti: "ካብ ቀሊል ምስጋና ንላዕሊ።",
+  },
+  "With a grateful heart,": { am: "በምስጋና የተሞላ ልብ፣", ti: "ብምስጋና ዝመልአ ልቢ፣" },
+  "MOMENTS I TREASURE": { am: "የማከብራቸው አፍታዎች", ti: "ዘኽብሮም ቅጽበታት" },
+  "Little memories. A lot of meaning.": {
+    am: "ትንንሽ ትዝታዎች። ብዙ ትርጉም።",
+    ti: "ንኣሽቱ ዝክርታት። ብዙሕ ትርጉም።",
+  },
+  "Some moments deserve to stay close.": {
+    am: "አንዳንድ አፍታዎች ሁልጊዜ በቅርብ ሊቆዩ ይገባል።",
+    ti: "ገለ ቅጽበታት ኩሉ ግዜ ቀረባ ክጸንሑ ይግባእ።",
+  },
+  "Make every moment mean more.": {
+    am: "እያንዳንዱ አፍታ የበለጠ ትርጉም ይኑረው።",
+    ti: "ንነፍሲ ወከፍ ቅጽበት ዝያዳ ትርጉም ይሃሉዎ።",
+  },
+  "WITH GRATITUDE": { am: "በምስጋና", ti: "ብምስጋና" },
+  "Some memories are felt more than seen.": {
+    am: "አንዳንድ ትዝታዎች ከሚታዩት ይልቅ ይሰማሉ።",
+    ti: "ገለ ዝክርታት ካብ ዝረኣዩ ንላዕሊ ይስምዑ።",
+  },
+  "A REMINDER FOR ANOTHER DAY": { am: "ለሌላ ቀን ማስታወሻ", ti: "ንካልእ መዓልቲ መዘኻኸሪ" },
+  "Never doubt the good you bring into the world.": {
+    am: "ወደ ዓለም የምታመጣውን መልካምነት ፈጽሞ አትጠራጠር።",
+    ti: "ናብ ዓለም እተምጽኦ ሰናይ ፈጺምካ ኣይትጠራጠር።",
+  },
+  "ONE MORE THING": { am: "አንድ ተጨማሪ ነገር", ti: "ሓደ ተወሳኺ ነገር" },
+  "There is something else I want to tell you.": {
+    am: "ሌላ ልነግርህ የምፈልገው ነገር አለ።",
+    ti: "ካልእ ክነግረካ ዝደሊ ነገር ኣሎ።",
+  },
+  "Open your little surprise": {
+    am: "ትንሹን አስገራሚ ስጦታ ክፈት",
+    ti: "ነቲ ንእሽቶ ዘገርም ህያብ ክፈት",
+  },
+  "Your browser does not support audio playback.": {
+    am: "አሳሽህ የድምፅ ማጫወትን አይደግፍም።",
+    ti: "መርበብ ሓበሬታኻ ድምጺ ምጽዋት ኣይድግፍን።",
+  },
+  "AND I MEAN EVERY WORD": {
+    am: "እያንዳንዱን ቃል ከልቤ ነው የምለው",
+    ti: "ነፍሲ ወከፍ ቃል ብልበይ እየ ዝብሎ",
+  },
+  "YOUR JOURNEY. YOUR ACHIEVEMENT.": { am: "ጉዞህ። ስኬትህ።", ti: "ጉዕዞኻ። ዓወትካ።" },
+  "TODAY, WE CELEBRATE YOUR JOURNEY": {
+    am: "ዛሬ ጉዞህን እናከብራለን",
+    ti: "ሎሚ ጉዕዞኻ ነብዕል",
+  },
+  "You made it,": { am: "ተሳክቶልሃል፣", ti: "በጺሕካዮ፣" },
+  "CELEBRATE YOUR GRADUATION": { am: "የምረቃህን በዓል አክብር", ti: "ምረቓኻ ኣብዕል" },
+  "YOUR NEXT CHAPTER STARTS HERE": {
+    am: "ቀጣዩ ምዕራፍህ እዚህ ይጀምራል",
+    ti: "ዝቕጽል ምዕራፍካ ኣብዚ ይጅምር",
+  },
+  "THE DAY YOU WORKED SO HARD FOR": {
+    am: "በጣም የደከምክበት ቀን",
+    ti: "ኣዝዩ ዝጸዓርካሉ መዓልቲ",
+  },
+  "Congratulations,": { am: "እንኳን ደስ አለህ፣", ti: "እንቋዕ ሓጎሰካ፣" },
+  "THE ACHIEVEMENT": { am: "ስኬቱ", ti: "እቲ ዓወት" },
+  "A DREAM TURNED INTO REALITY": { am: "ህልም እውን እውን ሆነ", ti: "ሕልሚ ናብ ሓቂ ተቐይሩ" },
+  "This is what perseverance looks like.": {
+    am: "ጽናት ማለት ይህ ነው።",
+    ti: "ጽንዓት እዚ እዩ ዝመስል።",
+  },
+  "You should be proud of yourself.": {
+    am: "በራስህ መኩራት አለብህ።",
+    ti: "ብርእስኻ ክትሕበን ይግባእ።",
+  },
+  "With pride and happiness,": { am: "በኩራትና በደስታ፣", ti: "ብኩርዓትን ሓጎስን፣" },
+  "LOOK HOW FAR YOU HAVE COME": {
+    am: "ምን ያህል እንደተጓዝክ ተመልከት",
+    ti: "ክንደይ ከም ዝተጓዝካ ርአ",
+  },
+  "One journey. Countless lessons. A beautiful achievement.": {
+    am: "አንድ ጉዞ። ብዙ ትምህርቶች። ውብ ስኬት።",
+    ti: "ሓደ ጉዕዞ። ብዙሓት ትምህርትታት። ጽቡቕ ዓወት።",
+  },
+  "The beginning": { am: "መጀመሪያው", ti: "መጀመርታ" },
+  "The journey": { am: "ጉዞው", ti: "እቲ ጉዕዞ" },
+  "The achievement": { am: "ስኬቱ", ti: "እቲ ዓወት" },
+  "MOMENTS ALONG THE WAY": {
+    am: "በጉዞው ላይ የነበሩ አፍታዎች",
+    ti: "ኣብ ጉዕዞ ዝነበሩ ቅጽበታት",
+  },
+  "A journey worth remembering.": {
+    am: "ሊታሰብ የሚገባው ጉዞ።",
+    ti: "ክዝከር ዝግብኦ ጉዕዞ።",
+  },
+  "THE NEXT CHAPTER IS YOURS": {
+    am: "ቀጣዩ ምዕራፍ ያንተ ነው",
+    ti: "ዝቕጽል ምዕራፍ ናትካ እዩ",
+  },
+  "May the world open beautiful doors for you.": {
+    am: "ዓለም ውብ በሮችን ትክፈትልህ።",
+    ti: "ዓለም ጽቡቓት ማዕጾታት ትኽፈተልካ።",
+  },
+  "May you find opportunities that inspire you.": {
+    am: "የሚያነሳሱህን እድሎች ታግኝ።",
+    ti: "ዘተበራትዑኻ ዕድላት ትረክብ።",
+  },
+  "May your courage take you places you once only dreamed of.": {
+    am: "ድፍረትህ በህልም ብቻ ወደነበሩ ቦታዎች ይውሰድህ።",
+    ti: "ትብዓትካ ቀደም ኢልካ ብሕልሚ ጥራይ እትርእዮም ዝነበርካ ቦታታት ይውሰደካ።",
+  },
+  "May you never stop learning, growing, and believing.": {
+    am: "መማርን፣ ማደግን እና ማመንን ፈጽሞ አታቋርጥ።",
+    ti: "ምምሃርን፣ ምዕባይን ምእማንን ፈጺምካ ኣይተቋርጽ።",
+  },
+  "ONE MORE THING FOR THE GRADUATE": {
+    am: "ለተመራቂው አንድ ተጨማሪ ነገር",
+    ti: "ንተመራቒ ሓደ ተወሳኺ ነገር",
+  },
+  "There is one more message waiting for you.": {
+    am: "አንድ ተጨማሪ መልእክት ይጠብቅሃል።",
+    ti: "ሓደ ተወሳኺ መልእኽቲ ይጽበየካ ኣሎ።",
+  },
+  "Reveal your special message": { am: "ልዩ መልእክትህን ግለጽ", ti: "ፍሉይ መልእኽትኻ ግለጽ" },
+  "YOUR MOMENT. YOUR ACHIEVEMENT.": {
+    am: "የአንተ አፍታ። የአንተ ስኬት።",
+    ti: "ቅጽበትካ። ዓወትካ።",
+  },
+  "THIS MOMENT DESERVES TO BE CELEBRATED": {
+    am: "ይህ አፍታ መከበር ይገባዋል",
+    ti: "እዚ ቅጽበት ክብሪ ይግብኦ",
+  },
+  "YOUR CELEBRATION STARTS HERE": { am: "የአከባበርህ ይጀምራል", ti: "በዓልካ ኣብዚ ይጅምር" },
+  "THERE'S SOMETHING WAITING FOR YOU": {
+    am: "አንድ ነገር ይጠብቅሃል",
+    ti: "ሓደ ነገር ይጽበየካ ኣሎ",
+  },
+  "A MOMENT WORTH CELEBRATING": { am: "መከበር የሚገባው አፍታ", ti: "ክብሪ ዝግብኦ ቅጽበት" },
+  "THE SPOTLIGHT IS YOURS": { am: "ትኩረቱ ያንተ ነው", ti: "ትኹረት ናትካ እዩ" },
+  "YOU MADE IT HAPPEN": { am: "አንተ አሳካኸው", ti: "ንስኻ ኣሳኺትካዮ" },
+  "I'm so happy for you.": {
+    am: "ለአንተ በጣም ደስ ብሎኛል።",
+    ti: "ብዛዕባኻ ኣዝየ ተሓጒሰ ኣለኹ።",
+  },
+  "Celebrating you,": { am: "አንተን እያከበርኩ፣", ti: "እናብዕለካ፣" },
+  "AND THIS IS JUST THE BEGINNING": {
+    am: "ይህ ገና መጀመሪያ ብቻ ነው",
+    ti: "እዚ ገና መጀመርታ ጥራይ እዩ",
+  },
+  "May this be one of many reasons to celebrate.": {
+    am: "ይህ ከብዙ የደስታ ምክንያቶች አንዱ ይሁን።",
+    ti: "እዚ ካብ ብዙሓት ምኽንያታት በዓል ሓደ ይኹን።",
+  },
+  "More opportunities to shine.": {
+    am: "የበለጠ የመብራት እድሎች።",
+    ti: "ዝያዳ ናይ ምብራህ ዕድላት።",
+  },
+  "More dreams turning into reality.": {
+    am: "ተጨማሪ ህልሞች ወደ እውነት ሲቀየሩ።",
+    ti: "ተወሳኺ ሕልምታት ናብ ሓቂ ክቕየሩ።",
+  },
+  "More moments that make you proud.": {
+    am: "የሚያኮሩህ ተጨማሪ አፍታዎች።",
+    ti: "ዘሕብኑኻ ተወሳኺ ቅጽበታት።",
+  },
+  "YOUR CELEBRATION ISN'T OVER": {
+    am: "አከባበሩ ገና አላበቃም",
+    ti: "በዓልካ ገና ኣይተወድአን",
+  },
+  "WORDS THAT MATTER": { am: "ትርጉም ያላቸው ቃላት", ti: "ትርጉም ዘለዎም ቃላት" },
+  "A LETTER I SHOULD HAVE WRITTEN": {
+    am: "መጻፍ የነበረብኝ ደብዳቤ",
+    ti: "ክጽሕፎ ዝነበረኒ ደብዳቤ",
+  },
+  "I owe you some words.": {
+    am: "ልነግርህ የሚገባኝ ቃል አለ።",
+    ti: "ክነግረካ ዝግበኣኒ ቃል ኣሎ።",
+  },
+  "READ MY LETTER": { am: "ደብዳቤዬን አንብብ", ti: "ደብዳቤይ ኣንብብ" },
+  "A MOMENT OF HONESTY": { am: "የእውነት አፍታ", ti: "ናይ ሓቂ ቅጽበት" },
+  "Some words": { am: "አንዳንድ ቃላት", ti: "ገለ ቃላት" },
+  "deserve to be said.": { am: "መነገር ይገባቸዋል።", ti: "ክንገሩ ይግባእ።" },
+  "With sincerity,": { am: "ከቅንነት ጋር፣", ti: "ብቅንዕና፣" },
+  "WHAT I WANT YOU TO KNOW": { am: "እንድታውቀው የምፈልገው", ti: "ክትፈልጦ ዝደሊ" },
+  "I'm not here to make excuses.": {
+    am: "ሰበብ ለማቅረብ አልመጣሁም።",
+    ti: "ምኽንያታት ከቕርብ ኣይመጻእኩን።",
+  },
+  "Take responsibility for my actions.": {
+    am: "ለድርጊቴ ሃላፊነት መውሰድ።",
+    ti: "ንተግባረይ ሓላፍነት ምውሳድ።",
+  },
+  "Listen and understand instead of defending myself.": {
+    am: "ራሴን ከመከላከል ይልቅ መስማትና መረዳት።",
+    ti: "ካብ ምክልኻል ርእሰይ ምስማዕን ምርዳእን።",
+  },
+  "Show through my actions that I mean these words.": {
+    am: "እነዚህን ቃላት እንደምማንበት በድርጊቴ ማሳየት።",
+    ti: "ነዞም ቃላት ብሓቂ ከም ዝብሎም ብተግባረይ ምርኣይ።",
+  },
+  "THE MOMENTS I TREASURE": { am: "የማከብራቸው አፍታዎች", ti: "ዘኽብሮም ቅጽበታት" },
+  "There is still so much worth remembering.": {
+    am: "አሁንም ሊታሰቡ የሚገቡ ብዙ ነገሮች አሉ።",
+    ti: "ገና ክዝከሩ ዝግብኦም ብዙሓት ነገራት ኣለዉ።",
+  },
+  "A PLACE FOR MEMORIES": { am: "ለትዝታዎች የተዘጋጀ ቦታ", ti: "ንዝክርታት ዝተዳለወ ቦታ" },
+  "Some moments will always matter.": {
+    am: "አንዳንድ አፍታዎች ሁልጊዜ ትርጉም ይኖራቸዋል።",
+    ti: "ገለ ቅጽበታት ኩሉ ግዜ ትርጉም ክህልዎም እዩ።",
+  },
+  "There is something else I want you to know.": {
+    am: "ሌላ እንድታውቀው የምፈልገው ነገር አለ።",
+    ti: "ካልእ ክትፈልጦ ዝደሊ ነገር ኣሎ።",
+  },
+  "Read my final words": { am: "የመጨረሻ ቃሎቼን አንብብ", ti: "ናይ መወዳእታ ቃላተይ ኣንብብ" },
+  "A LITTLE WORLD MADE FOR YOU": {
+    am: "ለአንተ ብቻ የተፈጠረ ትንሽ ዓለም",
+    ti: "ንኣኻ ጥራይ ዝተሰርሐ ንእሽቶ ዓለም",
+  },
+  "Happy Birthday,": { am: "መልካም ልደት፣", ti: "ርሑስ ልደት፣" },
+  "Every special moment deserves a place in our hearts.": {
+    am: "እያንዳንዱ ልዩ አፍታ በልባችን ውስጥ ቦታ ይገባዋል።",
+    ti: "ነፍሲ ወከፍ ፍሉይ ቅጽበት ኣብ ልብና ቦታ ይግብኦ።",
+  },
+  MEMORIES: { am: "ትዝታዎች", ti: "ዝክርታት" },
+  "A special place for beautiful moments.": {
+    am: "ለውብ አፍታዎች ልዩ ቦታ።",
+    ti: "ንጽቡቓት ቅጽበታት ፍሉይ ቦታ።",
+  },
+  "ONE MORE LITTLE SURPRISE": {
+    am: "አንድ ተጨማሪ ትንሽ አስገራሚ ነገር",
+    ti: "ሓደ ተወሳኺ ንእሽቶ ዘገርም ነገር",
+  },
+  "Reveal your surprise": { am: "አስገራሚ ስጦታህን ግለጽ", ti: "ዘገርም ህያብካ ግለጽ" },
+  "In a world full of people,": {
+    am: "በሰዎች በተሞላ ዓለም ውስጥ፣",
+    ti: "ኣብ ብሰባት ዝመልአ ዓለም፣",
+  },
+  "there is you.": { am: "አንተ አለህ።", ti: "ንስኻ ኣለኻ።" },
+  "Open this little world": { am: "ይህን ትንሽ ዓለም ክፈት", ti: "ነዛ ንእሽቶ ዓለም ክፈት" },
+  "A FEELING, GIVEN ITS OWN PLACE": {
+    am: "የራሱ ቦታ የተሰጠው ስሜት",
+    ti: "ናቱ ቦታ ዝተዋህቦ ስምዒት",
+  },
+  "this is for you.": { am: "ይህ ለአንተ ነው።", ti: "እዚ ንኣኻ እዩ።" },
+  "WORDS I KEEP IN MY HEART": { am: "በልቤ የምይዛቸው ቃላት", ti: "ኣብ ልበይ ዝሕዞም ቃላት" },
+  "OUR LITTLE UNIVERSE": { am: "የእኛ ትንሽ ዓለም", ti: "ናትና ንእሽቶ ዓለም" },
+  "Every memory has a place here.": {
+    am: "እያንዳንዱ ትዝታ እዚህ ቦታ አለው።",
+    ti: "ነፍሲ ወከፍ ዝክሪ ኣብዚ ቦታ ኣለዎ።",
+  },
+  "There is a little more in my heart.": {
+    am: "በልቤ ውስጥ ትንሽ ተጨማሪ ነገር አለ።",
+    ti: "ኣብ ልበይ ቁሩብ ተወሳኺ ነገር ኣሎ።",
+  },
+  "Open the hidden note": { am: "የተደበቀውን መልእክት ክፈት", ti: "ነቲ ዝተሓብአ መልእኽቲ ክፈት" },
+  "MADE WITH LOVE ON YELEBE": { am: "በፍቅር በየልቤ የተሰራ", ti: "ብፍቕሪ ኣብ የልቤ ዝተሰርሐ" },
+  "A MOMENT TO REMEMBER": { am: "የማይረሳ አፍታ", ti: "ዘይርሳዕ ቅጽበት" },
+  "I HAVE BEEN WAITING TO ASK YOU SOMETHING": {
+    am: "አንድ ነገር ልጠይቅህ ስጠብቅ ቆይቻለሁ",
+    ti: "ሓደ ነገር ክሓተካ ክጽበ ጸኒሐ",
+  },
+  "this moment is ours.": { am: "ይህ አፍታ የእኛ ነው።", ti: "እዚ ቅጽበት ናትና እዩ።" },
+  "There is something for you": {
+    am: "ለአንተ የተዘጋጀ ነገር አለ",
+    ti: "ንኣኻ ዝተዳለወ ነገር ኣሎ",
+  },
+  "BEFORE I ASK": { am: "ከመጠየቄ በፊት", ti: "ቅድሚ ምሕታተይ" },
+  "Every great story": { am: "እያንዳንዱ ታላቅ ታሪክ", ti: "ነፍሲ ወከፍ ዓቢ ታሪኽ" },
+  "begins with": { am: "ይጀምራል በ", ti: "ይጅምር ብ" },
+  "a moment.": { am: "አንድ አፍታ።", ti: "ሓደ ቅጽበት።" },
+  "A FEW WORDS FIRST": { am: "መጀመሪያ ጥቂት ቃላት", ti: "መጀመርታ ሒደት ቃላት" },
+  "THE MOMENTS THAT BROUGHT US HERE": {
+    am: "እዚህ ያደረሱን አፍታዎች",
+    ti: "ናብዚ ዘብጽሑና ቅጽበታት",
+  },
+  "THE MOMENT I HAVE BEEN SAVING": {
+    am: "ስጠብቀው የቆየሁት አፍታ",
+    ti: "እናጽንሖ ዝጸናሕኩ ቅጽበት",
+  },
+  "There is one question left.": {
+    am: "አንድ ጥያቄ ብቻ ቀርቷል።",
+    ti: "ሓደ ሕቶ ጥራይ ተሪፉ ኣሎ።",
+  },
+  "Reveal the question": { am: "ጥያቄውን ግለጽ", ti: "ነቲ ሕቶ ግለጽ" },
+  "A MOMENT MADE FOR YOU": { am: "ለአንተ የተዘጋጀ አፍታ", ti: "ንኣኻ ዝተዳለወ ቅጽበት" },
+  "Every beautiful moment deserves to be remembered.": {
+    am: "እያንዳንዱ ውብ አፍታ መታሰብ ይገባዋል።",
+    ti: "ነፍሲ ወከፍ ጽቡቕ ቅጽበት ክዝከር ይግብኦ።",
+  },
+  "Tap to reveal your surprise": {
+    am: "አስገራሚውን ለመግለጥ ንካ",
+    ti: "ነቲ ዘገርም ንምግላጽ ጠውቕ",
+  },
+
+  "The care you show, even in the smallest moments, leaves a mark that words cannot fully describe.":
+    {
+      am: "በትንንሽ አፍታዎች እንኳን የምታሳየው እንክብካቤ በቃላት ሊገለጽ የማይችል አሻራ ይተዋል።",
+      ti: "ኣብ ንኣሽቱ ቅጽበታት እኳ እተርእዮ ክንክን ብቃላት ክግለጽ ዘይክእል ምልክት ይገድፍ።",
+    },
+  "You make ordinary days feel a little lighter just by being yourself.": {
+    am: "ራስህ በመሆንህ ብቻ ተራ ቀኖችን ቀለል እንዲሉ ታደርጋለህ።",
+    ti: "ብምዃንካ ጥራይ ንልሙዳት መዓልታት ቁሩብ ቀለልቲ ትገብሮም።",
+  },
+  "The thoughtful gestures, the time, and the effort never go unnoticed.": {
+    am: "አሳቢ ድርጊቶችህ፣ የምትሰጠው ጊዜና ጥረት ፈጽሞ አይታለፉም።",
+    ti: "እቶም ብሓልዮት እትገብሮም ተግባራት፣ ግዜኻን ጻዕርኻን ፈጺሞም ኣይርስዑን።",
+  },
+  "You matter. Your kindness matters. And the way you make people feel matters more than you may ever know.":
+    {
+      am: "አንተ ዋጋ አለህ። ደግነትህም ዋጋ አለው። ሰዎችን እንዲሰማቸው የምታደርገውም ከምታውቀው በላይ ትርጉም አለው።",
+      ti: "ንስኻ ኣገዳሲ ኢኻ። ሕያውነትካ ኣገዳሲ እዩ። ንሰባት ከመይ ከም ዝስምዖም እትገብሮ ካብ እትፈልጦ ንላዕሊ ትርጉም ኣለዎ።",
+    },
+  "The journey was not always easy. There were lessons, difficult days, sacrifices, and moments when giving up might have seemed easier. But you kept going. Today, that determination has brought you to this beautiful milestone.":
+    {
+      am: "ጉዞው ሁልጊዜ ቀላል አልነበረም። ትምህርቶች፣ አስቸጋሪ ቀኖች፣ መስዋዕቶችና መተው ቀላል የሚመስልባቸው ጊዜያት ነበሩ። ግን ቀጠልክ። ዛሬ ያ ቁርጠኝነት ወደዚህ ውብ ምዕራፍ አድርሶሃል።",
+      ti: "እቲ ጉዕዞ ኩሉ ግዜ ቀሊል ኣይነበረን። ትምህርትታት፣ ኣጸገምቲ መዓልታት፣ መስዋእትታትን ምቁራጽ ዝቐለለ ዝመስለሉ ግዜታትን ነይሮም። ግና ቀጺልካ። ሎሚ እቲ ቆራጽነት ናብዚ ጽቡቕ ደረጃ ኣብጺሑካ።",
+    },
+  "Every great achievement starts with a decision to begin.": {
+    am: "እያንዳንዱ ታላቅ ስኬት ለመጀመር በሚደረግ ውሳኔ ይጀምራል።",
+    ti: "ነፍሲ ወከፍ ዓቢ ዓወት ክትጅምር ብዝወሰንካዮ ውሳነ ይጅምር።",
+  },
+  "Every challenge helped shape the person you are today.": {
+    am: "እያንዳንዱ ፈተና ዛሬ ያለህን ሰው ለመቅረጽ ረድቷል።",
+    ti: "ነፍሲ ወከፍ ብድሆ ነቲ ሎሚ ዘለኻዮ ሰብ ንምቕራጽ ሓጊዙ።",
+  },
+  "You kept going, and today you have every reason to celebrate.": {
+    am: "ቀጠልክ፤ ዛሬም ለማክበር ሁሉም ምክንያቶች አሉህ።",
+    ti: "ቀጺልካ፤ ሎሚ ንምብዓል ኩሉ ምኽንያት ኣለካ።",
+  },
+  "Every photograph holds a piece of the story that brought you here.": {
+    am: "እያንዳንዱ ፎቶግራፍ እዚህ ያደረሰህን ታሪክ አንድ ክፍል ይይዛል።",
+    ti: "ነፍሲ ወከፍ ስእሊ ናብዚ ዘብጽሓካ ታሪኽ ክፋል ሒዙ ኣሎ።",
+  },
+  "YOUR JOURNEY": { am: "ጉዞህ", ti: "ጉዕዞኻ" },
+  "Every step has a story worth remembering.": {
+    am: "እያንዳንዱ እርምጃ ሊታሰብ የሚገባ ታሪክ አለው።",
+    ti: "ነፍሲ ወከፍ ስጉምቲ ክዝከር ዝግብኦ ታሪኽ ኣለዎ።",
+  },
+  "Look at": { am: "ተመልከት", ti: "ርአ" },
+  "This is what dedication looks like.": {
+    am: "ቁርጠኝነት የሚባለው ይህ ነው።",
+    ti: "ተወፋይነት እዚ እዩ ዝመስል።",
+  },
+  "Every step, every challenge, every moment you chose not to give up has brought you to this beautiful milestone.":
+    {
+      am: "እያንዳንዱ እርምጃ፣ እያንዳንዱ ፈተና፣ እና ተስፋ ላለመቁረጥ የመረጥክበት እያንዳንዱ አፍታ ወደዚህ ውብ ስኬት አድርሶሃል።",
+      ti: "ነፍሲ ወከፍ ስጉምቲ፣ ነፍሲ ወከፍ ብድሆ፣ ተስፋ ከይቆረጽካ ዝመረጽካሉ ነፍሲ ወከፍ ቅጽበት ናብዚ ጽቡቕ ዓወት ኣብጺሑካ።",
+    },
+  "The journey deserves a place in the spotlight.": {
+    am: "ይህ ጉዞ በትኩረት መሃል ቦታ ይገባዋል።",
+    ti: "እቲ ጉዕዞ ኣብ ትኹረት ቦታ ይግብኦ።",
+  },
+  "Every memory is part of the story that brought you here.": {
+    am: "እያንዳንዱ ትዝታ እዚህ ያደረሰህ የታሪኩ ክፍል ነው።",
+    ti: "ነፍሲ ወከፍ ዝክሪ ናብዚ ዘብጽሓካ ታሪኽ ክፋል እዩ።",
+  },
+  "There's one more thing waiting for you.": {
+    am: "አንድ ተጨማሪ ነገር ይጠብቅሃል።",
+    ti: "ሓደ ተወሳኺ ነገር ይጽበየካ ኣሎ።",
+  },
+  "This isn't about finding excuses. It's about being honest, recognizing what happened, and saying what I should have said.":
+    {
+      am: "ይህ ሰበብ ስለመፈለግ አይደለም። እውነተኛ መሆን፣ የተፈጠረውን መቀበልና ማለት የነበረብኝን መናገር ነው።",
+      ti: "እዚ ምኽንያት ምድላይ ኣይኮነን። ሓቀኛ ምዃን፣ ዝተፈጸመ ምእማንን ክብሎ ዝነበረኒ ምዝራብን እዩ።",
+    },
+  "I understand that my actions may have hurt you. Your feelings matter, and I don't expect everything to become okay just because I said I'm sorry.":
+    {
+      am: "ድርጊቴ ሊጎዳህ እንደቻለ እገነዘባለሁ። ስሜትህ ዋጋ አለው፤ ይቅርታ በማለቴ ብቻ ሁሉም ነገር ወዲያውኑ ይስተካከላል ብዬ አልጠብቅም።",
+      ti: "ተግባረይ ከም ዝጎድኣካ እርዳእ እየ። ስምዒትካ ኣገዳሲ እዩ፤ ይቕረታ ብምባለይ ጥራይ ኩሉ ብቕጽበት ክሰርሕ ኣይጽበን።",
+    },
+  "Whatever this moment means to you, I hope you feel how much care went into it.":
+    {
+      am: "ይህ አፍታ ለአንተ ምንም ትርጉም ቢኖረው፣ በዚህ ውስጥ ምን ያህል እንክብካቤ እንዳለ እንዲሰማህ እመኛለሁ።",
+      ti: "እዚ ቅጽበት ንዓኻ ዝኾነ ትርጉም ይሃልዎ፣ ክንደይ ክንክን ከም ዝተገብረሉ ክትስምዖ ተስፋ እገብር።",
+    },
+  "Take a breath, then open the moment I made for you.": {
+    am: "ትንፋሽ ውሰድ፣ ከዚያም ለአንተ ያዘጋጀሁትን አፍታ ክፈት።",
+    ti: "ትንፋሽ ውሰድ፣ ድሕሪኡ ነቲ ንኣኻ ዘዳለኽዎ ቅጽበት ክፈት።",
+  },
+  "A MESSAGE FROM THE HEART": { am: "ከልብ የመጣ መልእክት", ti: "ካብ ልቢ ዝመጸ መልእኽቲ" },
+  "A BEAUTIFUL DAY, JUST FOR YOU": {
+    am: "ለአንተ ብቻ የተዘጋጀ ውብ ቀን",
+    ti: "ንኣኻ ጥራይ ዝተዳለወ ጽቡቕ መዓልቲ",
+  },
+  "Words I wanted you to know.": {
+    am: "እንድታውቃቸው የፈለግኳቸው ቃላት።",
+    ti: "ክትፈልጦም ዝደለኹ ቃላት።",
+  },
+  "Our little collection of memories.": {
+    am: "የእኛ ትንሽ የትዝታ ስብስብ።",
+    ti: "ናትና ንእሽቶ ስብስብ ዝክርታት።",
+  },
+  "MEMORIES MADE WITH LOVE": { am: "በፍቅር የተፈጠሩ ትዝታዎች", ti: "ብፍቕሪ ዝተፈጥሩ ዝክርታት" },
+  "A little secret for you...": {
+    am: "ለአንተ ትንሽ ሚስጥር...",
+    ti: "ንኣኻ ንእሽቶ ምስጢር...",
+  },
+  "OPEN YOUR LOVE LETTER": { am: "የፍቅር ደብዳቤህን ክፈት", ti: "ናይ ፍቕሪ ደብዳቤኻ ክፈት" },
+  "A NOTE WRITTEN JUST FOR YOU": {
+    am: "ለአንተ ብቻ የተጻፈ መልእክት",
+    ti: "ንኣኻ ጥራይ ዝተጻሕፈ መልእኽቲ",
+  },
+  "A reason to celebrate you!": {
+    am: "አንተን ለማክበር ምክንያት!",
+    ti: "ንኣኻ ንምብዓል ምኽንያት!",
+  },
+  "The moments that make us smile.": {
+    am: "ፈገግ የሚያሰኙን አፍታዎች።",
+    ti: "ፍሽኽታ ዘምጽኡልና ቅጽበታት።",
+  },
+  "GOOD TIMES, GREAT MEMORIES": {
+    am: "ውብ ጊዜያት፣ ታላቅ ትዝታዎች",
+    ti: "ጽቡቕ ግዜ፣ ዓበይቲ ዝክርታት",
+  },
+  "One last reason to smile...": {
+    am: "ለመጨረሻ ጊዜ ፈገግ ለማለት ምክንያት...",
+    ti: "ንመወዳእታ ግዜ ንምፍሽካር ምኽንያት...",
+  },
+  "LET'S CELEBRATE": { am: "እናክብር", ti: "ነብዕል" },
+  "A SPECIAL MESSAGE FOR YOU": {
+    am: "ለአንተ የተዘጋጀ ልዩ መልእክት",
+    ti: "ንኣኻ ዝተዳለወ ፍሉይ መልእኽቲ",
+  },
+  "A MOMENT BEYOND WORDS": {
+    am: "ከቃላት በላይ የሆነ አፍታ",
+    ti: "ካብ ቃላት ንላዕሊ ዝኾነ ቅጽበት",
+  },
+  "TONIGHT, THE STORY IS YOURS": {
+    am: "ዛሬ ምሽት ታሪኩ ያንተ ነው",
+    ti: "ሎሚ ምሸት እቲ ታሪኽ ናትካ እዩ",
+  },
+  "Something beneath the stars.": {
+    am: "ከከዋክብት በታች ያለ ነገር።",
+    ti: "ኣብ ትሕቲ ከዋኽብቲ ዘሎ ነገር።",
+  },
+  "Moments written in time.": {
+    am: "በጊዜ የተጻፉ አፍታዎች።",
+    ti: "ኣብ ግዜ ዝተጻሕፉ ቅጽበታት።",
+  },
+  "FRAGMENTS OF FOREVER": { am: "የዘላለም ቁርጥራጮች", ti: "ክፋላት ዘለኣለም" },
+  "A final little revelation...": {
+    am: "የመጨረሻ ትንሽ ግልጽ ማድረግ...",
+    ti: "ናይ መወዳእታ ንእሽቶ ምግላጽ...",
+  },
+  "ENTER YOUR STORY": { am: "ወደ ታሪክህ ግባ", ti: "ናብ ታሪኽካ እቶ" },
+  "A MEMORY WORTH KEEPING": { am: "ሊጠበቅ የሚገባ ትዝታ", ti: "ክዕቀብ ዝግብኦ ዝክሪ" },
+  "Pages from our story.": { am: "ከታሪካችን ገጾች።", ti: "ካብ ታሪኽና ገጻት።" },
+  "PAGES OF OUR STORY": { am: "የታሪካችን ገጾች", ti: "ገጻት ታሪኽና" },
+  "A memory tucked away for you...": {
+    am: "ለአንተ የተቀመጠ ትዝታ...",
+    ti: "ንኣኻ ዝተቐመጠ ዝክሪ...",
+  },
+  "OPEN YOUR KEEPSAKE": { am: "የተቀመጠውን ትዝታ ክፈት", ti: "ነቲ ዝተዓቀበ ዝክሪ ክፈት" },
+  "A NOTE FOR THE MEMORY BOOK": {
+    am: "ለትዝታ መዝገብ የተጻፈ ማስታወሻ",
+    ti: "ንመዝገብ ዝክርታት ዝተጻሕፈ ማስታወሻ",
+  },
+  "ANOTHER CHAPTER BEGINS": { am: "ሌላ ምዕራፍ ይጀምራል", ti: "ካልእ ምዕራፍ ይጅምር" },
+  "A memory worth keeping.": { am: "ሊጠበቅ የሚገባ ትዝታ።", ti: "ክዕቀብ ዝግብኦ ዝክሪ።" },
+  "TODAY IS YOUR MOMENT": { am: "ዛሬ የአንተ አፍታ ነው", ti: "ሎሚ ቅጽበትካ እዩ" },
+  "LET THE CELEBRATION BEGIN": { am: "በዓሉ ይጀምር", ti: "በዓሉ ይጀምር" },
+};
+
+function normalizeRecipientText(value: string) {
+  return value.replace(/\\s+/g, " ").trim();
+}
+
+function useRecipientLanguage(language: RecipientLanguage) {
+  const originals = useRef(new WeakMap<Text, string>());
+  const attributeOriginals = useRef(
+    new WeakMap<Element, Map<string, string>>(),
+  );
+
+  useEffect(() => {
+    const root = document.querySelector<HTMLElement>(".recipient");
+    if (!root) return;
+    if (language === "en") {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        const text = node as Text;
+        const original = originals.current.get(text);
+        if (original !== undefined && text.textContent !== original)
+          text.textContent = original;
+      }
+      root.querySelectorAll("*").forEach((element) => {
+        const saved = attributeOriginals.current.get(element);
+        saved?.forEach((value, name) => element.setAttribute(name, value));
+      });
+      return;
+    }
+
+    const translate = () => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        const text = node as Text;
+        const current = text.textContent ?? "";
+        if (!originals.current.has(text)) originals.current.set(text, current);
+        const original = originals.current.get(text) ?? current;
+        const translated =
+          RECIPIENT_COPY[normalizeRecipientText(original)]?.[language];
+        if (translated && current !== translated) text.textContent = translated;
+      }
+      root
+        .querySelectorAll<HTMLElement>(
+          "[aria-label], [title], [placeholder], img[alt]",
+        )
+        .forEach((element) => {
+          for (const name of ["aria-label", "title", "placeholder", "alt"]) {
+            const value = element.getAttribute(name);
+            if (value === null) continue;
+            let saved = attributeOriginals.current.get(element);
+            if (!saved) {
+              saved = new Map();
+              attributeOriginals.current.set(element, saved);
+            }
+            if (!saved.has(name)) saved.set(name, value);
+            const original = saved.get(name) ?? value;
+            const translated =
+              RECIPIENT_COPY[normalizeRecipientText(original)]?.[language];
+            if (translated && value !== translated)
+              element.setAttribute(name, translated);
+          }
+        });
+    };
+
+    translate();
+    const observer = new MutationObserver(() => {
+      observer.disconnect();
+      translate();
+      observer.observe(root, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+      });
+    });
+    observer.observe(root, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+    return () => observer.disconnect();
+  }, [language]);
+}
+
 export default function RecipientExperience({
   title,
   occasion,
   content,
   branded = true,
 }: Props) {
+  useRecipientLanguage((content.language as RecipientLanguage) ?? "en");
+
   const [opened, setOpened] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [reported, setReported] = useState(false);

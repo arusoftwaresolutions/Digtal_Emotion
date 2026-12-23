@@ -13,6 +13,8 @@ export const OCCASIONS = [
 
 export type Occasion = (typeof OCCASIONS)[number];
 
+export type ExperienceLanguage = "en" | "am" | "ti";
+
 export type ExperienceDesignId =
   | "design-1"
   | "design-2"
@@ -29,23 +31,16 @@ export type Photo = {
 
 export type ExperienceContent = {
   version: 1;
-  language: "en" | "am";
+  language: ExperienceLanguage;
   from: string;
   to: string;
   message: string;
   opening: string;
   reveal: string;
   closing: string;
-
-  // Identifies the actual layout selected within an occasion.
-  // Optional temporarily for compatibility with existing saved experiences.
   designId?: ExperienceDesignId;
-
-  // Controls the visual color palette and mood.
   theme: "midnight" | "sunshine" | "rose" | "forest";
-
   photos: Photo[];
-
   effects: {
     floatingPhotos: boolean;
     confetti: boolean;
