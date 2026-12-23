@@ -663,14 +663,43 @@ export default function Creator() {
   if (preview) {
     return (
       <div className="preview-full">
-        <button
-          type="button"
-          className="button button-secondary preview-back"
-          onClick={() => setPreview(false)}
+        <div
+          className="preview-toolbar"
+          style={{
+            position: "sticky",
+            top: 0,
+            zIndex: 1000,
+            display: "flex",
+            alignItems: "center",
+            padding: "12px 20px",
+            background: "rgba(255, 255, 255, 0.96)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+            borderBottom: "1px solid #e9e3e7",
+            boxShadow: "0 3px 14px rgba(30, 20, 30, 0.06)",
+          }}
         >
-          <ArrowLeft size={15} />
-          Back to personalization
-        </button>
+          <button
+            type="button"
+            className="button button-secondary preview-back"
+            onClick={() => setPreview(false)}
+            aria-label="Return to the experience editor"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 9,
+              padding: "11px 18px",
+              borderRadius: 30,
+              fontSize: 13,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            <ArrowLeft size={17} />
+            Back to editor
+          </button>
+        </div>
 
         <RecipientExperience
           title={title}
