@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://yelebe.vercel.app";
+const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://yelebe.vercel.app"
+).replace(/\/+$/, "");
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const sitemapEntries: MetadataRoute.Sitemap = [
     {
-      url: SITE_URL,
+      url: `${SITE_URL}/`,
       changeFrequency: "weekly",
       priority: 1,
     },
@@ -28,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  // Fetch all published, unexpired experiences in batches.
+  // Fetch published, unexpired experiences in batches.
   const pageSize = 1000;
   let offset = 0;
 
