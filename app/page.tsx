@@ -456,7 +456,128 @@ export default function Home() {
           </article>
         </div>
       </section>
+      <section className="ye-how wrap" id="relationship-tips">
+        <div className="how-heading">
+          <div className="ye-kicker ye-kicker-dark">
+            WORDS THAT BRING PEOPLE CLOSER
+          </div>
 
+          <h2>
+            Not sure what to say?
+            <br />
+            <em>Start with your feelings.</em>
+          </h2>
+
+          <p>
+            Sometimes the hardest part of connecting with someone is finding the
+            right words. Whether you are starting a conversation, expressing
+            love, or planning a surprise, a thoughtful message can make a
+            difference.
+          </p>
+        </div>
+
+        <div className="how-cards">
+          <article className="how-card">
+            <span className="how-count">01 / START A CONVERSATION</span>
+            <h3>How to chat with a girl online</h3>
+            <p>
+              Start naturally. Ask about her interests, listen to her answers,
+              be respectful, and avoid forcing a conversation. Genuine curiosity
+              is better than memorized pickup lines.
+            </p>
+          </article>
+
+          <article className="how-card">
+            <span className="how-count">02 / EXPRESS YOUR FEELINGS</span>
+            <h3>What to say to someone you like</h3>
+            <p>
+              Be honest and personal. Share what you appreciate about them, tell
+              them how they make you feel, and use thoughtful romantic messages
+              instead of generic copied words.
+            </p>
+          </article>
+
+          <article className="how-card">
+            <span className="how-count">03 / MAKE THEM SMILE</span>
+            <h3>Creative ways to surprise someone online</h3>
+            <p>
+              Turn your birthday wishes, love messages, apologies, and favorite
+              memories into a personalized digital experience they can open
+              through one special link.
+            </p>
+          </article>
+        </div>
+
+        <div className="how-heading" style={{ marginTop: "48px" }}>
+          <h3>በአማርኛ</h3>
+          <p>
+            ከምትወዱት ሰው ጋር እንዴት ውይይት መጀመር እንደሚቻል፣ የፍቅር ስሜትን በቃላት እንዴት መግለጽ እንደሚቻል
+            እና በዲጂታል ስጦታ እንዴት ሰውን ማስደሰት እንደሚቻል ይወቁ።
+          </p>
+
+          <h3 style={{ marginTop: "24px" }}>ብትግርኛ</h3>
+          <p>
+            ምስ እትፈትውዎ ሰብ ብኸመይ ዕላል ከም እትጅምሩ፣ ስምዒትኩም ብቃላት ብኸመይ ከም እትገልጹን ብዲጂታላዊ
+            ህያብ ከመይ ጌርኩም ከም እተሐጉስዎምን ተማሃሩ።
+          </p>
+        </div>
+
+        <div style={{ marginTop: "28px" }}>
+          <Link href="/create" className="ye-primary-btn">
+            Create a personal surprise <ArrowUpRight size={18} />
+          </Link>
+        </div>
+      </section>
+      <section
+        id="contact"
+        style={{
+          padding: "90px 24px",
+          background: "#f8f5f1",
+          textAlign: "center",
+        }}
+      >
+        <div style={{ maxWidth: "720px", margin: "0 auto" }}>
+          <div className="ye-kicker ye-kicker-dark">
+            WE WOULD LOVE TO HEAR FROM YOU
+          </div>
+
+          <h2
+            style={{ fontSize: "clamp(2rem, 5vw, 3.5rem)", margin: "18px 0" }}
+          >
+            Have something <em>on your heart?</em>
+          </h2>
+
+          <p style={{ lineHeight: 1.8, color: "#666", marginBottom: 28 }}>
+            Questions, feedback, ideas, or partnership opportunities? We’re
+            always happy to hear from you. Send us a message and let’s make
+            something meaningful together.
+          </p>
+
+          <a
+            href="mailto:yelebeemotion@gmail.com?subject=Hello%20Yelebe"
+            className="ye-primary-btn"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 10,
+              textDecoration: "none",
+            }}
+          >
+            <MailOpen size={18} />
+            Contact Yelebe
+            <ArrowUpRight size={18} />
+          </a>
+
+          <p style={{ marginTop: 22 }}>
+            <a
+              href="mailto:yelebeemotion@gmail.com"
+              style={{ color: "#777", textDecoration: "none" }}
+            >
+              yelebeemotion@gmail.com
+            </a>
+          </p>
+        </div>
+      </section>
       <section className="ye-final-cta">
         <div className="cta-floating cta-one">♡</div>
         <div className="cta-floating cta-two">✦</div>
@@ -496,6 +617,7 @@ export default function Home() {
         <div>
           <Link href="/pricing">Pricing</Link>
           <Link href="/support">Support</Link>
+          <a href="#contact">Contact Us</a>
         </div>
 
         <small>© {new Date().getFullYear()} Yelebe · Made with ♡</small>
