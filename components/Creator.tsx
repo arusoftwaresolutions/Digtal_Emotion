@@ -9,6 +9,7 @@ import {
   type ExperienceContent,
   type ExperienceDesignId,
   type ExperienceLanguage,
+  type FeelingMessage,
   type Occasion,
   OCCASIONS,
 } from "@/lib/types";
@@ -248,6 +249,11 @@ export default function Creator() {
   });
 
   const [captionBusy, setCaptionBusy] = useState<Record<string, boolean>>({});
+  const [feelingsBusy, setFeelingsBusy] = useState(false);
+  const [feelingBusy, setFeelingBusy] = useState<Record<string, boolean>>({});
+  const [feelingPrompts, setFeelingPrompts] = useState<Record<string, string>>(
+    {},
+  );
 
   const [maxPhotos, setMaxPhotos] = useState(0);
   const [isPremium, setIsPremium] = useState(false);
@@ -652,6 +658,137 @@ export default function Creator() {
       );
     } finally {
       setFieldBusy((prev) => ({ ...prev, [field]: false }));
+    }
+  }
+
+  async function generateFeelings() {
+    if (!isPremium) {
+      setNotice("AI-assisted creation is a Premium feature.");
+      return;
+    }
+    if (!aiPrompt.trim()) {
+      setNotice(
+        "Describe the experience in the AI prompt first. The same prompt will guide all six feelings.",
+      );
+      return;
+    }
+
+    setFeelingsBusy(true);
+    setNotice("");
+    try {
+      const current =
+        content.feelingMessages || DEFAULT_CONTENT.feelingMessages || [];
+      const data = await requestAi({
+        action: "feelings",
+        prompt: aiPrompt,
+        currentContent: { ...content, feelingMessages: current },
+      });
+      if (
+        !Array.isArray(data.feelingMessages) ||
+        data.feelingMessages.length !== 6
+      ) {
+        throw new Error(
+          "The AI did not return all six feelings. Please try again.",
+        );
+      }
+      setContent((prev) => {
+        const previous =
+          prev.feelingMessages || DEFAULT_CONTENT.feelingMessages || [];
+        return {
+          ...prev,
+          feelingMessages: data.feelingMessages.map(
+            (item: any, index: number) => ({
+              id: previous[index]?.id || `feeling-${index + 1}`,
+              emoji: String(item.emoji || previous[index]?.emoji || "✨").slice(
+                0,
+                8,
+              ),
+              label: String(
+                item.label || previous[index]?.label || `Feeling ${index + 1}`,
+              ).slice(0, 32),
+              message: String(
+                item.message || previous[index]?.message || "",
+              ).slice(0, 300),
+            }),
+          ),
+        };
+      });
+      setNotice(
+        "All six feelings were generated for this occasion. Review and edit them before publishing.",
+      );
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Could not generate the feelings.",
+      );
+    } finally {
+      setFeelingsBusy(false);
+    }
+  }
+
+  async function regenerateFeeling(feeling: FeelingMessage, index: number) {
+    if (!isPremium) {
+      setNotice("AI-assisted creation is a Premium feature.");
+      return;
+    }
+    const instruction = feelingPrompts[feeling.id]?.trim();
+    if (!instruction) {
+      setNotice("Write what you want changed for this feeling first.");
+      return;
+    }
+
+    setFeelingBusy((prev) => ({ ...prev, [feeling.id]: true }));
+    setNotice("");
+    try {
+      const data = await requestAi({
+        action: "feeling",
+        prompt:
+          aiPrompt.trim() || `Create an appropriate ${occasion} experience.`,
+        feelingId: feeling.id,
+        feelingIndex: index,
+        feelingInstruction: instruction,
+        currentFeeling: feeling,
+        currentContent: content,
+      });
+      if (
+        !data.feeling?.emoji ||
+        !data.feeling?.label ||
+        !data.feeling?.message
+      ) {
+        throw new Error(
+          "The AI could not create a replacement feeling. Please try again.",
+        );
+      }
+      setContent((prev) => ({
+        ...prev,
+        feelingMessages: (
+          prev.feelingMessages ||
+          DEFAULT_CONTENT.feelingMessages ||
+          []
+        ).map((item) =>
+          item.id === feeling.id
+            ? {
+                ...item,
+                emoji: data.feeling.emoji,
+                label: data.feeling.label,
+                message: data.feeling.message,
+              }
+            : item,
+        ),
+      }));
+      setFeelingPrompts((prev) => ({ ...prev, [feeling.id]: "" }));
+      setNotice(
+        `“${data.feeling.label}” was updated. The other five feelings were left unchanged.`,
+      );
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Could not change this feeling.",
+      );
+    } finally {
+      setFeelingBusy((prev) => ({ ...prev, [feeling.id]: false }));
     }
   }
 
@@ -1208,13 +1345,36 @@ export default function Creator() {
           {selectedDesign === "design-6" && (
             <div className="editor-section feeling-message-editor">
               <div className="label-line">
-                <label>Messages behind the feelings</label>
-                <span>Up to 6 feelings</span>
+                <label>Interactive feelings</label>
+                <span>6 occasion-specific reveals</span>
               </div>
               <p>
-                Choose an emoji and write the personal words the recipient will
-                discover when they tap it.
+                One AI request creates all six emojis, titles, and messages
+                together using your main prompt and selected occasion. If only
+                one feeling needs work, give that feeling its own change
+                instruction below; the other five will stay exactly as they are.
               </p>
+              <div className="feeling-ai-controls">
+                <button
+                  type="button"
+                  onClick={generateFeelings}
+                  disabled={feelingsBusy || !isPremium}
+                >
+                  {feelingsBusy ? (
+                    <LoaderCircle className="spin" size={16} />
+                  ) : (
+                    <Sparkles size={16} />
+                  )}
+                  {feelingsBusy
+                    ? "Creating all feelings…"
+                    : "Generate all six with AI"}
+                </button>
+                {!aiPrompt.trim() && (
+                  <small>
+                    First add your description in the AI writing prompt above.
+                  </small>
+                )}
+              </div>
               {(
                 content.feelingMessages ||
                 DEFAULT_CONTENT.feelingMessages ||
@@ -1238,10 +1398,10 @@ export default function Creator() {
                   />
                   <div>
                     <input
-                      aria-label={`Feeling label ${index + 1}`}
+                      aria-label={`Feeling title ${index + 1}`}
                       value={feeling.label}
                       maxLength={32}
-                      placeholder="Feeling name"
+                      placeholder="Feeling title"
                       onChange={(e) =>
                         patch(
                           "feelingMessages",
@@ -1258,7 +1418,7 @@ export default function Creator() {
                       value={feeling.message}
                       maxLength={300}
                       rows={2}
-                      placeholder="Write the message revealed by this emoji..."
+                      placeholder="Message revealed when tapped…"
                       onChange={(e) =>
                         patch(
                           "feelingMessages",
@@ -1270,6 +1430,37 @@ export default function Creator() {
                         )
                       }
                     />
+                    <input
+                      aria-label={`Change instruction for ${feeling.label}`}
+                      value={feelingPrompts[feeling.id] || ""}
+                      maxLength={500}
+                      placeholder={`What should AI change about ${feeling.label || "this feeling"}?`}
+                      onChange={(e) =>
+                        setFeelingPrompts((prev) => ({
+                          ...prev,
+                          [feeling.id]: e.target.value,
+                        }))
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="feeling-regenerate-button"
+                      onClick={() => regenerateFeeling(feeling, index)}
+                      disabled={
+                        !isPremium ||
+                        !!feelingBusy[feeling.id] ||
+                        !feelingPrompts[feeling.id]?.trim()
+                      }
+                    >
+                      {feelingBusy[feeling.id] ? (
+                        <LoaderCircle className="spin" size={14} />
+                      ) : (
+                        <Sparkles size={14} />
+                      )}
+                      {feelingBusy[feeling.id]
+                        ? "Changing this feeling…"
+                        : "Change only this feeling with AI"}
+                    </button>
                   </div>
                 </div>
               ))}
@@ -1616,6 +1807,45 @@ export default function Creator() {
           .theme-options {
             grid-template-columns: 1fr;
           }
+        }
+
+        .feeling-ai-controls {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin: 12px 0 16px;
+        }
+        .feeling-ai-controls button,
+        .feeling-regenerate-button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          border: 0;
+          border-radius: 9px;
+          padding: 10px 13px;
+          background: #34233d;
+          color: #fff;
+          font: inherit;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+        .feeling-ai-controls button:disabled,
+        .feeling-regenerate-button:disabled {
+          opacity: 0.55;
+          cursor: not-allowed;
+        }
+        .feeling-ai-controls small {
+          color: #827984;
+          font-size: 11px;
+        }
+        .feeling-regenerate-button {
+          justify-self: start;
+          background: #f2eaf3;
+          color: #553d5c;
+          border: 1px solid #e5d9e8;
         }
         .feeling-message-editor > p {
           margin: 5px 0 14px;

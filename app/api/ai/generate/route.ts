@@ -337,6 +337,101 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Generate the complete set of six occasion-specific interactive feelings in one AI request.
+    if (action === "feelings") {
+      const systemPrompt = `
+You are Yelebe's creative assistant. Generate exactly six interactive feelings for a mini-website.
+The selected occasion is "${occasion}". Every emoji, title, and message must clearly fit this occasion.
+Do not default to romantic hearts or love language unless the occasion is Love or Proposal.
+Use varied, meaningful emojis; short natural titles; and concise personal messages (maximum 300 characters each).
+All six items must feel like one coherent set, but must not repeat one another.
+Write in ${language}. Do not invent personal facts. Return valid JSON only.
+Return exactly: {"feelingMessages":[{"emoji":"✨","label":"Title","message":"Short reveal message"}, ... exactly six items]}
+Occasion blueprint: ${JSON.stringify(blueprint)}
+`;
+      const parsed = await callGemini({
+        systemPrompt,
+        userParts: [
+          {
+            text: `Creator's overall prompt (apply this same prompt to all six feelings):
+${prompt}
+
+Existing experience context:
+${JSON.stringify(body?.currentContent || {})}
+
+Create all six feelings as one set for ${occasion}.`,
+          },
+        ],
+      });
+      const items = Array.isArray(parsed?.feelingMessages)
+        ? parsed.feelingMessages.slice(0, 6)
+        : [];
+      if (
+        items.length !== 6 ||
+        items.some(
+          (item: any) =>
+            !cleanText(item?.emoji, 8) ||
+            !cleanText(item?.label, 32) ||
+            !cleanText(item?.message, 300),
+        )
+      ) {
+        throw new Error("AI_INVALID_RESPONSE");
+      }
+      return NextResponse.json({
+        action: "feelings",
+        feelingMessages: items.map((item: any) => ({
+          emoji: cleanText(item.emoji, 8),
+          label: cleanText(item.label, 32),
+          message: cleanText(item.message, 300),
+        })),
+      });
+    }
+
+    // Replace exactly one selected feeling; never regenerate the other five.
+    if (action === "feeling") {
+      const currentFeeling = body?.currentFeeling || {};
+      const instruction = cleanText(body?.feelingInstruction, 500);
+      if (!instruction || !cleanText(currentFeeling?.id, 80)) {
+        return NextResponse.json(
+          { error: "Describe how you want this feeling changed." },
+          { status: 400 },
+        );
+      }
+      const systemPrompt = `
+You are Yelebe's creative assistant. Rewrite exactly ONE interactive feeling for the selected occasion: "${occasion}".
+The emoji, title, and message must fit this occasion, not a generic romantic theme. Write in ${language}.
+Follow the creator's change instruction. Return only one replacement feeling as valid JSON with exactly emoji, label, and message.
+Keep emoji concise (1-3 emoji where possible), label under 32 characters, message under 300 characters. Do not invent personal facts.
+Occasion blueprint: ${JSON.stringify(blueprint)}
+`;
+      const parsed = await callGemini({
+        systemPrompt,
+        userParts: [
+          {
+            text: `Overall experience prompt:
+${prompt}
+
+Current feeling to replace:
+${JSON.stringify(currentFeeling)}
+
+Creator's instruction for this feeling only:
+${instruction}
+
+Other feelings for context (do not modify or return them):
+${JSON.stringify(body?.currentContent?.feelingMessages || [])}`,
+          },
+        ],
+      });
+      const feeling = {
+        emoji: cleanText(parsed?.emoji, 8),
+        label: cleanText(parsed?.label, 32),
+        message: cleanText(parsed?.message, 300),
+      };
+      if (!feeling.emoji || !feeling.label || !feeling.message)
+        throw new Error("AI_INVALID_RESPONSE");
+      return NextResponse.json({ action: "feeling", feeling });
+    }
+
     // Generate a single selected field without changing other fields.
     if (action === "field") {
       const field = cleanText(body?.field, 20) as ContentField;
