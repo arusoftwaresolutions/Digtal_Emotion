@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Check, ArrowLeft, Crown } from "lucide-react";
+import {
+  Check,
+  ArrowLeft,
+  Crown,
+  Heart,
+  Sparkles,
+  Share2,
+  Clock,
+} from "lucide-react";
 import { authFetch } from "@/lib/supabase/client";
 
 type Props = {
@@ -179,6 +187,117 @@ export default function PricingClient({ monthlyPrice, yearlyPrice }: Props) {
 
             <small>Payment is reviewed manually. No automatic renewal.</small>
           </article>
+        </div>
+      </section>
+
+      {/* Additional useful pricing information */}
+      <section
+        className="pricing-content"
+        style={{ maxWidth: "1000px", margin: "0 auto", paddingTop: "60px" }}
+      >
+        <div style={{ textAlign: "center", marginBottom: "36px" }}>
+          <div className="eyebrow">MORE THAN A DIGITAL MESSAGE</div>
+
+          <h2>
+            What makes <em>Yelebe</em> different?
+          </h2>
+
+          <p>
+            Yelebe helps you turn personal feelings into interactive digital
+            experiences. Instead of sending an ordinary text message, create a
+            special mini-website that someone can open through a personal link.
+          </p>
+        </div>
+
+        <div className="pricing-grid">
+          <article className="price-card">
+            <Heart size={25} />
+            <h3>Personal and meaningful</h3>
+            <p>
+              Create experiences for birthdays, love, friendship,
+              congratulations, apologies, appreciation, proposals and special
+              memories. Add personal names and messages to make each experience
+              meaningful.
+            </p>
+          </article>
+
+          <article className="price-card">
+            <Sparkles size={25} />
+            <h3>Interactive and animated</h3>
+            <p>
+              Yelebe mini-websites bring messages to life with animated reveals,
+              visual effects and creative interactions. Premium also gives you
+              access to personal photo galleries and additional creative
+              features.
+            </p>
+          </article>
+
+          <article className="price-card">
+            <Share2 size={25} />
+            <h3>One special link to share</h3>
+            <p>
+              After creating and publishing your experience, share its personal
+              link with the recipient. They can open the experience and enjoy
+              your message on their device.
+            </p>
+          </article>
+
+          <article className="price-card">
+            <Clock size={25} />
+            <h3>Temporary experiences</h3>
+            <p>
+              Yelebe experiences are designed to remain online for a limited
+              period. Free experiences are available for up to 7 days. Premium
+              availability depends on the selected subscription term.
+            </p>
+          </article>
+        </div>
+
+        <div style={{ textAlign: "center", marginTop: "48px" }}>
+          <div className="eyebrow">HOW IT WORKS</div>
+
+          <h2>
+            Create a moment worth <em>remembering.</em>
+          </h2>
+        </div>
+
+        <div className="pricing-grid" style={{ marginTop: "28px" }}>
+          <article className="price-card">
+            <span>01</span>
+            <h3>Choose an occasion</h3>
+            <p>
+              Select the kind of experience you want to create, such as a
+              birthday surprise, romantic message, friendship memory or
+              heartfelt apology.
+            </p>
+          </article>
+
+          <article className="price-card">
+            <span>02</span>
+            <h3>Personalize your experience</h3>
+            <p>
+              Add the sender and recipient names, write your message, and
+              customize the available visual and interactive features according
+              to your plan.
+            </p>
+          </article>
+
+          <article className="price-card">
+            <span>03</span>
+            <h3>Publish and share</h3>
+            <p>
+              Publish your completed experience and share its unique link with
+              the person you want to surprise.
+            </p>
+          </article>
+        </div>
+
+        <div style={{ textAlign: "center", marginTop: "42px" }}>
+          <p>Ready to turn your feelings into something special?</p>
+
+          <Link className="button button-primary" href="/create">
+            Create your Yelebe experience
+          </Link>
         </div>
       </section>
     </main>
