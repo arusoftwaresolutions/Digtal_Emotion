@@ -916,6 +916,71 @@ function LivingMemoriesExperience({
 }: ExperienceProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const photos = personalPhotos.filter((photo) => Boolean(photo.url));
+  const occasionLabels: Record<
+    string,
+    { kicker: string; stage: string; action: string; hint: string }
+  > = {
+    birthday: {
+      kicker: "THE BIRTHDAY HIGHLIGHT REEL",
+      stage: "A YEAR OF REASONS TO CELEBRATE",
+      action: "OPEN YOUR SURPRISE",
+      hint: "Every snapshot holds a birthday wish.",
+    },
+    love: {
+      kicker: "A PRIVATE STORY OF US",
+      stage: "THE MOMENTS I KEEP CLOSE",
+      action: "OPEN THIS MOMENT",
+      hint: "A little piece of my heart is in every frame.",
+    },
+    friendship: {
+      kicker: "THE FRIENDSHIP SCRAPBOOK",
+      stage: "OUR GREATEST RANDOM ADVENTURES",
+      action: "REVISIT THIS MEMORY",
+      hint: "Tap a snapshot and remember the chaos.",
+    },
+    apology: {
+      kicker: "A MOMENT FOR REFLECTION",
+      stage: "WHAT I VALUE AND WANT TO PROTECT",
+      action: "READ THIS MEMORY",
+      hint: "A quiet reminder of what matters.",
+    },
+    congratulations: {
+      kicker: "YOUR VICTORY HIGHLIGHTS",
+      stage: "MILESTONES WORTH CELEBRATING",
+      action: "VIEW THIS MILESTONE",
+      hint: "Every frame marks how far you have come.",
+    },
+    graduation: {
+      kicker: "THE CHAPTERS THAT BUILT YOU",
+      stage: "THE JOURNEY BEHIND THE ACHIEVEMENT",
+      action: "OPEN THIS CHAPTER",
+      hint: "Every photograph marks a step forward.",
+    },
+    appreciation: {
+      kicker: "A GALLERY OF GRATITUDE",
+      stage: "THE LITTLE THINGS I NOTICE",
+      action: "OPEN A THANK-YOU",
+      hint: "Every frame holds one reason I appreciate you.",
+    },
+    proposal: {
+      kicker: "THE ROAD THAT LED ME HERE",
+      stage: "EVERY MOMENT BROUGHT ME CLOSER",
+      action: "REVISIT OUR STORY",
+      hint: "One final question waits at the end.",
+    },
+    memory: {
+      kicker: "A TIME CAPSULE",
+      stage: "MOMENTS TIME COULD NOT TAKE",
+      action: "UNSEAL THIS MEMORY",
+      hint: "Some moments deserve to be visited again.",
+    },
+    other: {
+      kicker: "A PERSONAL COLLECTION",
+      stage: "A STORY MADE FROM YOUR MOMENTS",
+      action: "OPEN THIS MOMENT",
+      hint: "Each image has a story to tell.",
+    },
+  };
   const occasionHeadlines: Record<string, string> = {
     birthday: "A year of moments worth celebrating.",
     love: "Every frame is another reason I choose you.",
@@ -949,14 +1014,18 @@ function LivingMemoriesExperience({
   }, [activeIndex, photos.length]);
 
   return (
-    <section className={`living-memories living-${content.theme}`}>
+    <section
+      className={`living-memories living-${content.theme} living-occasion-${occasion}`}
+    >
       <div className="living-noise" aria-hidden="true" />
       <header className="living-header">
         <span>YELEBE · A PERSONAL COLLECTION</span>
         <span>FOR {content.to.toUpperCase()}</span>
       </header>
       <div className="living-intro">
-        <span className="living-kicker">A COLLECTION OF MOMENTS</span>
+        <span className="living-kicker">
+          {occasionLabels[occasion]?.kicker || "A COLLECTION OF MOMENTS"}
+        </span>
         <h1>{occasionHeadlines[occasion] || occasionHeadlines.other}</h1>
         <p>
           {content.opening ||
@@ -978,7 +1047,9 @@ function LivingMemoriesExperience({
                 src={photo.url}
                 alt={photo.alt || photo.caption || `Memory ${index + 1}`}
               />
-              <span className="living-photo-hint">OPEN MEMORY ↗</span>
+              <span className="living-photo-hint">
+                {occasionLabels[occasion]?.action || "OPEN MEMORY"} ↗
+              </span>
             </button>
           ))
         ) : (
@@ -992,9 +1063,20 @@ function LivingMemoriesExperience({
           </div>
         )}
         <div className="living-stage-caption">
-          <span>THE LITTLE THINGS WE KEEP</span>
-          <b>Tap any photograph</b>
-          <small>Each image has a story to tell.</small>
+          <span>
+            {occasionLabels[occasion]?.stage || "THE LITTLE THINGS WE KEEP"}
+          </span>
+          <b>
+            {occasion === "proposal"
+              ? "Follow the story"
+              : occasion === "apology"
+                ? "Take a quiet moment"
+                : "Tap any photograph"}
+          </b>
+          <small>
+            {occasionLabels[occasion]?.hint ||
+              "Each image has a story to tell."}
+          </small>
         </div>
       </div>
       <div className="living-footer-note">
@@ -1324,6 +1406,175 @@ function LivingMemoriesExperience({
             translate: 0 -13px;
           }
         }
+        /* Each occasion gets its own art direction, not just a changed heading. */
+        .living-occasion-birthday {
+          background: radial-gradient(
+            ellipse at 50% 25%,
+            #79502e,
+            #38251f 60%,
+            #17131a
+          );
+        }
+        .living-occasion-birthday .living-kicker,
+        .living-occasion-birthday .living-stage-caption span {
+          color: #ffd17a;
+        }
+        .living-occasion-birthday .living-photo-card {
+          border: 5px solid #f8d98e;
+          border-radius: 18px;
+          box-shadow:
+            0 18px 55px #0008,
+            0 0 0 2px #fff3;
+        }
+        .living-occasion-love {
+          background: radial-gradient(
+            ellipse at 50% 35%,
+            #66394e,
+            #291d2c 65%,
+            #130f19
+          );
+          font-family: Georgia, serif;
+        }
+        .living-occasion-love .living-photo-card {
+          border-radius: 48% 48% 8px 8px;
+          padding: 6px;
+          background: #f1dce4;
+          box-shadow: 0 18px 60px #e9a6c233;
+        }
+        .living-occasion-love .living-kicker,
+        .living-occasion-love .living-stage-caption span {
+          color: #f0b7cf;
+        }
+        .living-occasion-friendship {
+          background: linear-gradient(135deg, #294d48, #1b3437 55%, #28304a);
+        }
+        .living-occasion-friendship .living-photo-card {
+          border-radius: 5px;
+          padding: 10px 10px 27px;
+          transform: rotate(calc((var(--photo-index) - 2) * 2deg));
+          box-shadow:
+            5px 8px 0 #e4c98c,
+            0 18px 40px #0007;
+        }
+        .living-occasion-friendship .living-kicker {
+          color: #d6d99b;
+        }
+        .living-occasion-apology {
+          background: linear-gradient(145deg, #354448, #252f33 58%, #1d252a);
+          font-family: Georgia, serif;
+        }
+        .living-occasion-apology .living-intro {
+          max-width: 620px;
+          text-align: left;
+        }
+        .living-occasion-apology .living-photo-card {
+          border-radius: 3px;
+          padding: 5px;
+          background: #e8e4d9;
+          filter: saturate(0.72);
+          box-shadow: 0 14px 38px #0005;
+        }
+        .living-occasion-apology .living-kicker,
+        .living-occasion-apology .living-stage-caption span {
+          color: #c5d2cb;
+        }
+        .living-occasion-congratulations {
+          background: radial-gradient(
+            ellipse at 50% 20%,
+            #70502a,
+            #2d2520 64%,
+            #171619
+          );
+        }
+        .living-occasion-congratulations .living-photo-card {
+          border: 2px solid #e8c77e;
+          border-radius: 12px;
+          box-shadow:
+            0 0 0 5px #e8c77e22,
+            0 22px 55px #0008;
+        }
+        .living-occasion-congratulations .living-kicker {
+          color: #f5d98e;
+        }
+        .living-occasion-graduation {
+          background: linear-gradient(180deg, #263d50, #1d2c3a 65%, #171f2b);
+        }
+        .living-occasion-graduation .living-stage {
+          max-width: 900px;
+          gap: 28px;
+        }
+        .living-occasion-graduation .living-photo-card {
+          border-radius: 2px;
+          padding: 7px;
+          background: #e8e0ce;
+        }
+        .living-occasion-graduation .living-photo-card:nth-child(even) {
+          translate: 0 16px;
+        }
+        .living-occasion-graduation .living-kicker {
+          color: #a9d3e5;
+        }
+        .living-occasion-appreciation {
+          background: radial-gradient(
+            ellipse at 50% 30%,
+            #4b5840,
+            #28352c 65%,
+            #19221e
+          );
+        }
+        .living-occasion-appreciation .living-photo-card {
+          border-radius: 50% 50% 8px 8px;
+          padding: 7px;
+          background: #e8dfc7;
+          box-shadow: 0 18px 50px #0006;
+        }
+        .living-occasion-appreciation .living-kicker {
+          color: #d6dca7;
+        }
+        .living-occasion-proposal {
+          background: radial-gradient(
+            ellipse at 50% 40%,
+            #59334a,
+            #241a2d 65%,
+            #100f1b
+          );
+        }
+        .living-occasion-proposal .living-intro {
+          margin-top: clamp(85px, 14vh, 160px);
+        }
+        .living-occasion-proposal .living-photo-card {
+          border: 1px solid #f1d6b8;
+          border-radius: 10px;
+          padding: 5px;
+          background: #f1d6b8;
+          box-shadow:
+            0 0 35px #e8b5d333,
+            0 20px 55px #0008;
+        }
+        .living-occasion-proposal .living-stage-caption {
+          letter-spacing: 1px;
+        }
+        .living-occasion-memory {
+          background: linear-gradient(135deg, #514333, #302b29 55%, #1d2024);
+        }
+        .living-occasion-memory .living-photo-card {
+          border: 7px solid #c9b99b;
+          border-radius: 2px;
+          padding: 0;
+          filter: sepia(0.14);
+          box-shadow: 0 15px 45px #0008;
+        }
+        .living-occasion-memory .living-kicker {
+          color: #d8c7a3;
+        }
+        .living-occasion-other {
+          background: radial-gradient(
+            ellipse at 50% 35%,
+            #45415f,
+            #242436 65%,
+            #151522
+          );
+        }
         @media (max-width: 600px) {
           .living-header {
             font-size: 7px;
@@ -1416,9 +1667,394 @@ function FeelingsUniverseExperience({
       message: "This comes from a place that words can barely reach.",
     },
   ];
-  const feelings = (
-    content.feelingMessages?.length ? content.feelingMessages : defaults
-  ).filter((feeling) => feeling.emoji.trim() && feeling.message.trim());
+  const occasionFeelings: Record<string, typeof defaults> = {
+    birthday: [
+      {
+        id: "wish",
+        emoji: "🎂",
+        label: "A wish for you",
+        message:
+          "May this new year bring you reasons to laugh, grow and feel deeply loved.",
+      },
+      {
+        id: "sparkle",
+        emoji: "🎉",
+        label: "Your joy",
+        message: "Your happiness deserves to be celebrated loudly and often.",
+      },
+      {
+        id: "star",
+        emoji: "🌟",
+        label: "Your light",
+        message: "You make ordinary days brighter just by being yourself.",
+      },
+      {
+        id: "gift",
+        emoji: "🎁",
+        label: "A surprise",
+        message: "I hope life keeps surprising you with beautiful things.",
+      },
+      {
+        id: "cake",
+        emoji: "🕯️",
+        label: "A new chapter",
+        message:
+          "May this chapter be kinder, braver and more wonderful than the last.",
+      },
+      {
+        id: "party",
+        emoji: "🥳",
+        label: "Celebrate",
+        message: "Today, the world gets to celebrate the gift of you.",
+      },
+    ],
+    love: [
+      {
+        id: "look",
+        emoji: "💗",
+        label: "The way I see you",
+        message:
+          "There is something beautiful about you that I keep discovering.",
+      },
+      {
+        id: "touch",
+        emoji: "🫶",
+        label: "Being close",
+        message: "Even quiet moments feel special when I share them with you.",
+      },
+      {
+        id: "home",
+        emoji: "🏡",
+        label: "My safe place",
+        message: "With you, even the simplest place can feel like home.",
+      },
+      {
+        id: "forever",
+        emoji: "♾️",
+        label: "My choice",
+        message: "In all the ordinary tomorrows, I still want to choose you.",
+      },
+      {
+        id: "smile",
+        emoji: "😊",
+        label: "Your smile",
+        message: "Your smile has a way of making everything feel lighter.",
+      },
+      {
+        id: "heart",
+        emoji: "❤️",
+        label: "My heart",
+        message: "You matter to me in more ways than I can fit into words.",
+      },
+    ],
+    friendship: [
+      {
+        id: "laugh",
+        emoji: "😂",
+        label: "Our laughter",
+        message:
+          "Thank you for the laughs that turn terrible days into stories.",
+      },
+      {
+        id: "adventure",
+        emoji: "🛹",
+        label: "Our adventures",
+        message:
+          "Life is never boring when we find a way to make an adventure.",
+      },
+      {
+        id: "trust",
+        emoji: "🤝",
+        label: "Having my back",
+        message:
+          "I know I can count on you, and I hope you know you can count on me.",
+      },
+      {
+        id: "memory",
+        emoji: "📸",
+        label: "Our memories",
+        message:
+          "Some of my favourite stories begin with the words remember when.",
+      },
+      {
+        id: "chaos",
+        emoji: "🤪",
+        label: "Our weirdness",
+        message: "Thank you for being wonderfully weird with me.",
+      },
+      {
+        id: "forever",
+        emoji: "🌻",
+        label: "Always a friend",
+        message: "No matter where life takes us, I am cheering for you.",
+      },
+    ],
+    apology: [
+      {
+        id: "listen",
+        emoji: "🕊️",
+        label: "I hear you",
+        message:
+          "I want to understand how my actions affected you, without defending them.",
+      },
+      {
+        id: "account",
+        emoji: "🤍",
+        label: "I take responsibility",
+        message:
+          "I am responsible for my choices, and I am sorry for the hurt they caused.",
+      },
+      {
+        id: "regret",
+        emoji: "🌧️",
+        label: "I regret it",
+        message:
+          "I wish I had acted differently. I know that saying sorry cannot undo it.",
+      },
+      {
+        id: "respect",
+        emoji: "🫂",
+        label: "I respect your feelings",
+        message:
+          "You do not owe me immediate forgiveness. Your feelings deserve space.",
+      },
+      {
+        id: "change",
+        emoji: "🌱",
+        label: "I will do better",
+        message:
+          "I want my actions, not just my words, to show that I am learning.",
+      },
+      {
+        id: "hope",
+        emoji: "🕯️",
+        label: "A hope for peace",
+        message:
+          "If you are willing, I hope we can take a gentle step forward in time.",
+      },
+    ],
+    congratulations: [
+      {
+        id: "win",
+        emoji: "🏆",
+        label: "Your achievement",
+        message:
+          "You earned this moment through effort, patience and determination.",
+      },
+      {
+        id: "pride",
+        emoji: "👏",
+        label: "I am proud",
+        message: "Seeing you reach this milestone makes me genuinely proud.",
+      },
+      {
+        id: "courage",
+        emoji: "🔥",
+        label: "Your courage",
+        message: "You kept going even when the road was not easy.",
+      },
+      {
+        id: "talent",
+        emoji: "🌟",
+        label: "Your talent",
+        message:
+          "Your ability is remarkable, and your dedication makes it shine.",
+      },
+      {
+        id: "future",
+        emoji: "🚀",
+        label: "What comes next",
+        message:
+          "This is one great chapter, and I cannot wait to see what follows.",
+      },
+      {
+        id: "cheer",
+        emoji: "🥂",
+        label: "A celebration",
+        message: "Take a moment to enjoy everything you have accomplished.",
+      },
+    ],
+    graduation: [
+      {
+        id: "journey",
+        emoji: "🎓",
+        label: "The journey",
+        message:
+          "Every late night, challenge and lesson helped bring you here.",
+      },
+      {
+        id: "strength",
+        emoji: "💪",
+        label: "Your persistence",
+        message:
+          "You kept moving forward, even when the finish line felt far away.",
+      },
+      {
+        id: "knowledge",
+        emoji: "📚",
+        label: "What you learned",
+        message:
+          "You leave with more than a qualification—you leave with growth.",
+      },
+      {
+        id: "pride",
+        emoji: "🏅",
+        label: "A proud moment",
+        message: "You deserve to feel proud of the work that brought you here.",
+      },
+      {
+        id: "horizon",
+        emoji: "🌅",
+        label: "New beginnings",
+        message:
+          "There are new paths waiting, and I believe in your ability to walk them.",
+      },
+      {
+        id: "future",
+        emoji: "🚀",
+        label: "Your future",
+        message:
+          "May your next chapter be full of purpose, discovery and opportunity.",
+      },
+    ],
+    appreciation: [
+      {
+        id: "kindness",
+        emoji: "🌷",
+        label: "Your kindness",
+        message:
+          "The kindness you show people matters more than you may realize.",
+      },
+      {
+        id: "care",
+        emoji: "🤲",
+        label: "The way you care",
+        message: "Thank you for noticing when someone needs support.",
+      },
+      {
+        id: "presence",
+        emoji: "☀️",
+        label: "Your presence",
+        message: "You make spaces feel warmer simply by being there.",
+      },
+      {
+        id: "effort",
+        emoji: "💛",
+        label: "The little things",
+        message:
+          "I notice the thoughtful things you do, even when no one says anything.",
+      },
+      {
+        id: "strength",
+        emoji: "🌻",
+        label: "Who you are",
+        message: "I admire your strength and the way you keep showing up.",
+      },
+      {
+        id: "thanks",
+        emoji: "🙏",
+        label: "Thank you",
+        message:
+          "I am grateful for you, not just for what you do, but for who you are.",
+      },
+    ],
+    proposal: [
+      {
+        id: "begin",
+        emoji: "✨",
+        label: "How it began",
+        message:
+          "Somehow, meeting you became the beginning of my favourite story.",
+      },
+      {
+        id: "admire",
+        emoji: "🌹",
+        label: "What I admire",
+        message: "I love the person you are and the person I keep discovering.",
+      },
+      {
+        id: "today",
+        emoji: "💞",
+        label: "This moment",
+        message: "I did not want this feeling to remain unspoken.",
+      },
+      {
+        id: "future",
+        emoji: "🏡",
+        label: "The future",
+        message:
+          "I dream about the ordinary days and extraordinary moments ahead.",
+      },
+      {
+        id: "promise",
+        emoji: "🤝",
+        label: "My promise",
+        message: "I promise to keep choosing honesty, care and respect.",
+      },
+      {
+        id: "question",
+        emoji: "💍",
+        label: "One question",
+        message: "There is one question I hope you will let me ask…",
+      },
+    ],
+    memory: [
+      {
+        id: "place",
+        emoji: "📍",
+        label: "A place",
+        message: "Some places keep a little piece of the people we were there.",
+      },
+      {
+        id: "sound",
+        emoji: "🎶",
+        label: "A sound",
+        message: "One familiar song can bring an entire day back.",
+      },
+      {
+        id: "smile",
+        emoji: "😊",
+        label: "A smile",
+        message:
+          "I hope this memory brings back the feeling, not only the picture.",
+      },
+      {
+        id: "time",
+        emoji: "⌛",
+        label: "Time",
+        message: "Time moves on, but some moments remain close.",
+      },
+      {
+        id: "heart",
+        emoji: "🕯️",
+        label: "What remains",
+        message: "What mattered then still has a place in my heart.",
+      },
+      {
+        id: "thanks",
+        emoji: "🌌",
+        label: "Remembering",
+        message: "Thank you for being part of a story I will always carry.",
+      },
+    ],
+    other: defaults,
+  };
+  const savedFeelings = content.feelingMessages?.length
+    ? content.feelingMessages
+    : defaults;
+  const occasionDefaults = occasionFeelings[occasion] || defaults;
+  const feelings = occasionDefaults
+    .map((occasionDefault, index) => {
+      const saved = savedFeelings[index];
+      if (!saved) return occasionDefault;
+      const isStillGenericDefault =
+        saved.id === defaults[index]?.id &&
+        saved.emoji === defaults[index]?.emoji &&
+        saved.label === defaults[index]?.label &&
+        saved.message === defaults[index]?.message;
+      return isStillGenericDefault ? occasionDefault : saved;
+    })
+    .filter((feeling) => feeling.emoji.trim() && feeling.message.trim());
   const occasionHeadlines: Record<string, string> = {
     birthday: "A little universe wishing you the brightest year.",
     love: "A universe full of ways I love you.",
@@ -1433,7 +2069,9 @@ function FeelingsUniverseExperience({
   };
 
   return (
-    <section className={`feelings-universe feelings-${content.theme}`}>
+    <section
+      className={`feelings-universe feelings-${content.theme} feelings-occasion-${occasion}`}
+    >
       <div className="feelings-stars" aria-hidden="true" />
       <header className="feelings-header">
         <span>A SMALL UNIVERSE</span>
@@ -1451,9 +2089,47 @@ function FeelingsUniverseExperience({
         <div className="feelings-orbit-ring ring-one" />
         <div className="feelings-orbit-ring ring-two" />
         <div className="feelings-core">
-          <span>♥</span>
+          <span>
+            {occasion === "apology"
+              ? "🕊️"
+              : occasion === "birthday"
+                ? "🎂"
+                : occasion === "friendship"
+                  ? "🤝"
+                  : occasion === "graduation"
+                    ? "🎓"
+                    : occasion === "congratulations"
+                      ? "🏆"
+                      : occasion === "appreciation"
+                        ? "🌷"
+                        : occasion === "memory"
+                          ? "⌛"
+                          : occasion === "proposal"
+                            ? "💍"
+                            : "♡"}
+          </span>
           <b>{content.to}</b>
-          <small>AT THE CENTRE OF THIS</small>
+          <small>
+            {occasion === "apology"
+              ? "A MOMENT FOR HONESTY"
+              : occasion === "birthday"
+                ? "TODAY IS YOUR DAY"
+                : occasion === "friendship"
+                  ? "MY FAVOURITE HUMAN"
+                  : occasion === "graduation"
+                    ? "YOUR NEXT CHAPTER"
+                    : occasion === "congratulations"
+                      ? "YOU EARNED THIS"
+                      : occasion === "appreciation"
+                        ? "YOU ARE APPRECIATED"
+                        : occasion === "memory"
+                          ? "KEPT CLOSE"
+                          : occasion === "proposal"
+                            ? "MY FUTURE"
+                            : occasion === "love"
+                              ? "MY FAVOURITE PERSON"
+                              : "MADE FOR YOU"}
+          </small>
         </div>
         {feelings.map((feeling, index) => (
           <button
@@ -1756,6 +2432,181 @@ function FeelingsUniverseExperience({
             opacity: 1;
             translate: 0 0;
           }
+        }
+        /* Occasion-specific worlds: the symbols, palette and message tone change with the purpose. */
+        .feelings-occasion-birthday {
+          background: radial-gradient(
+            ellipse at 50% 45%,
+            #80512e,
+            #35251f 62%,
+            #17131a
+          );
+        }
+        .feelings-occasion-birthday .feelings-orbit-ring {
+          border-color: #ffd58b66;
+        }
+        .feelings-occasion-birthday .feelings-core {
+          border-radius: 28px;
+          background: linear-gradient(145deg, #b77939aa, #4b2c24);
+        }
+        .feelings-occasion-birthday .feeling-planet {
+          border-radius: 18px;
+          background: #f5c66c20;
+        }
+        .feelings-occasion-love {
+          background: radial-gradient(
+            ellipse at 50% 48%,
+            #6e3650,
+            #2c1c30 60%,
+            #130e19
+          );
+          font-family: Georgia, serif;
+        }
+        .feelings-occasion-love .feelings-orbit-ring {
+          border-style: solid;
+          border-color: #efb5cf55;
+        }
+        .feelings-occasion-love .feelings-core {
+          border-radius: 50%;
+          background: radial-gradient(circle, #9c526f99, #3a2037);
+        }
+        .feelings-occasion-love .feeling-planet {
+          border-radius: 50%;
+          width: 105px;
+          height: 105px;
+          justify-content: center;
+          background: #f4c1d01c;
+        }
+        .feelings-occasion-friendship {
+          background: linear-gradient(135deg, #31584e, #1d393c 60%, #303b50);
+        }
+        .feelings-occasion-friendship .feelings-orbit-ring {
+          border-style: dashed;
+          border-color: #d3d99a66;
+        }
+        .feelings-occasion-friendship .feelings-core {
+          border-radius: 24px;
+          rotate: -4deg;
+          background: #6c927b66;
+        }
+        .feelings-occasion-friendship .feeling-planet {
+          border-radius: 14px;
+          rotate: 3deg;
+          background: #e2dba51c;
+        }
+        .feelings-occasion-apology {
+          background: linear-gradient(145deg, #435356, #29363a 60%, #1b2529);
+          font-family: Georgia, serif;
+        }
+        .feelings-occasion-apology .feelings-stars {
+          opacity: 0.12;
+        }
+        .feelings-occasion-apology .feelings-orbit-ring {
+          border: 1px solid #d5e0d933;
+          animation: none;
+        }
+        .feelings-occasion-apology .feelings-core {
+          border-radius: 12px;
+          background: #d5e0d914;
+          box-shadow: none;
+        }
+        .feelings-occasion-apology .feeling-planet {
+          border-radius: 10px;
+          background: #e0e9e51c;
+          animation: none;
+        }
+        .feelings-occasion-congratulations {
+          background: radial-gradient(
+            ellipse at 50% 40%,
+            #79562c,
+            #30251e 62%,
+            #171418
+          );
+        }
+        .feelings-occasion-congratulations .feelings-core {
+          border-radius: 16px;
+          border: 2px solid #e9c879;
+          background: #8b632f55;
+        }
+        .feelings-occasion-congratulations .feeling-planet {
+          border-radius: 12px;
+          border-color: #f2d18a66;
+          background: #f3ce7820;
+        }
+        .feelings-occasion-graduation {
+          background: linear-gradient(180deg, #29465c, #1c3042 65%, #151f2b);
+        }
+        .feelings-occasion-graduation .feelings-orbit-ring {
+          border-radius: 10px;
+          rotate: 45deg;
+          border-color: #a9d9ef55;
+        }
+        .feelings-occasion-graduation .feelings-core {
+          border-radius: 12px;
+          background: #47728b77;
+        }
+        .feelings-occasion-graduation .feeling-planet {
+          border-radius: 8px;
+          background: #b4d8e91c;
+        }
+        .feelings-occasion-appreciation {
+          background: radial-gradient(
+            ellipse at 50% 45%,
+            #536342,
+            #28372c 65%,
+            #18221d
+          );
+        }
+        .feelings-occasion-appreciation .feelings-orbit-ring {
+          border-style: dotted;
+          border-color: #d5dfa766;
+        }
+        .feelings-occasion-appreciation .feelings-core {
+          border-radius: 45% 45% 12px 12px;
+          background: #8da36a44;
+        }
+        .feelings-occasion-appreciation .feeling-planet {
+          border-radius: 50% 50% 12px 12px;
+          background: #d9e5b01c;
+        }
+        .feelings-occasion-proposal {
+          background: radial-gradient(
+            ellipse at 50% 45%,
+            #60374f,
+            #291b31 65%,
+            #120e1a
+          );
+        }
+        .feelings-occasion-proposal .feelings-orbit-ring {
+          border-color: #f3c7db66;
+        }
+        .feelings-occasion-proposal .feelings-core {
+          border-radius: 50%;
+          width: 170px;
+          height: 170px;
+          background: radial-gradient(circle, #a65b7b77, #42233e);
+        }
+        .feelings-occasion-proposal .feeling-planet {
+          border-radius: 50%;
+          background: #f5c3d51f;
+        }
+        .feelings-occasion-memory {
+          background: linear-gradient(145deg, #594a38, #34302a 60%, #1c2022);
+        }
+        .feelings-occasion-memory .feelings-orbit-ring {
+          border-style: dotted;
+          border-color: #e0cba077;
+          animation: none;
+        }
+        .feelings-occasion-memory .feelings-core {
+          border-radius: 8px;
+          background: #bca77a22;
+          box-shadow: none;
+        }
+        .feelings-occasion-memory .feeling-planet {
+          border-radius: 8px;
+          background: #e0cba01c;
+          animation: none;
         }
         @media (max-width: 560px) {
           .feelings-intro {

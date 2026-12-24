@@ -458,50 +458,174 @@ export default function ExperienceSelector({
 }: Props) {
   const details = occasionDetails[occasion] ?? occasionDetails.other;
 
-  const livingNames: Record<Occasion, string> = {
-    birthday: "The Birthday Reel",
-    love: "Our Moving Love Story",
-    friendship: "The Friendship Reel",
-    apology: "Moments Worth Healing For",
-    congratulations: "The Victory Reel",
-    graduation: "The Journey in Frames",
-    appreciation: "The Little Things Gallery",
-    proposal: "The Road to Forever",
-    memory: "The Living Time Capsule",
-    other: "The Living Memories",
+  const livingDesigns: Record<Occasion, Omit<Design, "id">> = {
+    birthday: {
+      name: "The Birthday Filmstrip",
+      description:
+        "A bright celebration reel with rotating snapshots, confetti details and tappable birthday memories.",
+      eyebrow: "A YEAR OF YOU",
+      title: "Every frame deserves a celebration",
+      detail: "A festive photo-film experience",
+    },
+    love: {
+      name: "The Intimate Photo Story",
+      description:
+        "A quiet romantic sequence: intimate portraits, soft transitions and personal captions revealed one by one.",
+      eyebrow: "ONLY US",
+      title: "The moments I keep closest",
+      detail: "An intimate cinematic photo story",
+    },
+    friendship: {
+      name: "The Friendship Scrapbook",
+      description:
+        "Playful snapshot clusters, doodle-like accents and funny or nostalgic captions for every shared adventure.",
+      eyebrow: "PARTNERS IN EVERYTHING",
+      title: "Our kind of wonderful chaos",
+      detail: "A playful scrapbook in motion",
+    },
+    apology: {
+      name: "The Moments I Value",
+      description:
+        "A restrained reflection gallery with calm pacing and thoughtful captions—focused on accountability, care and moving forward.",
+      eyebrow: "A MOMENT TO REFLECT",
+      title: "I remember what matters",
+      detail: "A gentle, reflective photo journey",
+    },
+    congratulations: {
+      name: "The Victory Highlights",
+      description:
+        "A bold achievement reel with spotlight framing and milestone captions that celebrate the journey.",
+      eyebrow: "LOOK WHAT YOU DID",
+      title: "A collection of hard-won moments",
+      detail: "A triumphant highlight reel",
+    },
+    graduation: {
+      name: "The Chapters of Your Journey",
+      description:
+        "A chapter-by-chapter timeline of effort, milestones and the memories behind this achievement.",
+      eyebrow: "CHAPTER COMPLETE",
+      title: "Every step brought you here",
+      detail: "A milestone timeline in photographs",
+    },
+    appreciation: {
+      name: "The Little Things Gallery",
+      description:
+        "A warm, delicate collection of everyday moments, each paired with a specific reason you are appreciated.",
+      eyebrow: "THE LITTLE THINGS",
+      title: "I notice more than you know",
+      detail: "A gratitude-led photo gallery",
+    },
+    proposal: {
+      name: "The Road to This Question",
+      description:
+        "A cinematic sequence that builds from shared memories toward one meaningful final reveal.",
+      eyebrow: "EVERYTHING LED HERE",
+      title: "There is one thing I want to ask",
+      detail: "A romantic build-up and final reveal",
+    },
+    memory: {
+      name: "The Time Capsule",
+      description:
+        "A nostalgic archive with dated-feeling photo frames and captions that bring treasured moments back to life.",
+      eyebrow: "KEPT IN TIME",
+      title: "Some moments never leave us",
+      detail: "A nostalgic memory archive",
+    },
+    other: {
+      name: "The Personal Photo Journey",
+      description:
+        "A flexible visual story with moving photographs and captions chosen to fit your message.",
+      eyebrow: "MADE FOR THIS MOMENT",
+      title: "A story told in your moments",
+      detail: "A personal animated photo journey",
+    },
   };
-  const feelingNames: Record<Occasion, string> = {
-    birthday: "A Sky Full of Wishes",
-    love: "A Universe of Love",
-    friendship: "The Friendship Constellation",
-    apology: "Words Beneath the Surface",
-    congratulations: "A Constellation of Pride",
-    graduation: "Your Next Horizon",
-    appreciation: "A Universe of Gratitude",
-    proposal: "Everything I Feel for You",
-    memory: "Feelings That Remain",
-    other: "A Universe of Feelings",
+  const feelingDesigns: Record<Occasion, Omit<Design, "id">> = {
+    birthday: {
+      name: "Wishes in the Sky",
+      description:
+        "Tap animated balloons, stars and birthday symbols to uncover individual wishes and surprises.",
+      eyebrow: "MAKE A WISH",
+      title: "A sky full of wishes for you",
+      detail: "A playful birthday wish reveal",
+    },
+    love: {
+      name: "A Thousand Ways I Love You",
+      description:
+        "Discover intimate love notes hidden in soft glowing symbols, each revealing a personal reason you are loved.",
+      eyebrow: "MY REASONS, MY HEART",
+      title: "Little things I adore about you",
+      detail: "A private love-note constellation",
+    },
+    friendship: {
+      name: "Our Inside-Joke Universe",
+      description:
+        "Tap playful icons for friendship memories, funny truths, shared adventures and heartfelt appreciation.",
+      eyebrow: "YOU JUST GET ME",
+      title: "A universe of our kind of feelings",
+      detail: "A playful friendship discovery game",
+    },
+    apology: {
+      name: "Words I Need You to Hear",
+      description:
+        "Reveal calm, deliberate notes about understanding, responsibility, regret and the steps toward making things right.",
+      eyebrow: "NO EXCUSES, JUST HONESTY",
+      title: "The things I should have said",
+      detail: "A sincere step-by-step message reveal",
+    },
+    congratulations: {
+      name: "The Hall of Your Wins",
+      description:
+        "Tap medals, stars and milestone markers to reveal praise for the effort behind every achievement.",
+      eyebrow: "EVERY WIN HAS A STORY",
+      title: "Reasons to be proud of you",
+      detail: "An achievement and praise reveal",
+    },
+    graduation: {
+      name: "Your Next Horizon",
+      description:
+        "Discover milestone markers, lessons learned and hopeful messages for the new chapter ahead.",
+      eyebrow: "THE FUTURE IS OPEN",
+      title: "The next chapter is yours",
+      detail: "An interactive future-focused journey",
+    },
+    appreciation: {
+      name: "Reasons I Am Grateful",
+      description:
+        "Tap delicate petals and warm symbols to uncover specific thank-yous and little things that matter.",
+      eyebrow: "A THOUSAND THANK-YOUS",
+      title: "So many reasons, one grateful heart",
+      detail: "A gratitude garden of messages",
+    },
+    proposal: {
+      name: "Everything Leads to You",
+      description:
+        "Reveal romantic clues and promises one by one, building toward the question at the heart of the experience.",
+      eyebrow: "ONE QUESTION",
+      title: "Every feeling leads to this",
+      detail: "A progressive proposal reveal",
+    },
+    memory: {
+      name: "Echoes That Remain",
+      description:
+        "Tap memory symbols to uncover words, feelings and stories that time has not taken away.",
+      eyebrow: "STILL WITH ME",
+      title: "Some feelings stay forever",
+      detail: "A nostalgic emotional archive",
+    },
+    other: {
+      name: "A World of Your Own",
+      description:
+        "A set of animated symbols, each holding a personal message selected for this occasion.",
+      eyebrow: "CHOOSE A FEELING",
+      title: "Discover what I want to tell you",
+      detail: "A customizable message constellation",
+    },
   };
   const designs: Design[] = [
     ...details.designs,
-    {
-      id: "design-5",
-      name: livingNames[occasion],
-      description:
-        "Your photos drift through a living gallery. Tap any moment to open its personal caption.",
-      eyebrow: "MOMENTS THAT MOVE",
-      title: "Every picture holds a feeling",
-      detail: "An animated, interactive photo orbit",
-    },
-    {
-      id: "design-6",
-      name: feelingNames[occasion],
-      description:
-        "Floating symbols each hold a personal message waiting to be discovered.",
-      eyebrow: "TAP A FEELING",
-      title: "A little world of what I feel",
-      detail: "Interactive emoji message constellation",
-    },
+    { id: "design-5", ...livingDesigns[occasion] },
+    { id: "design-6", ...feelingDesigns[occasion] },
   ];
 
   return (
