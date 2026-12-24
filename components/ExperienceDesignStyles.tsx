@@ -175,6 +175,59 @@ export default function ExperienceDesignStyles() {
         padding-block: clamp(55px, 9vw, 120px);
       }
 
+      /* DESIGN 5 AND 6 — distinct interactive compositions */
+      :global(.recipient.design-design-5),
+      :global(.recipient.design-design-6) {
+        min-height: 100vh;
+      }
+
+      .feeling-message-editor > p {
+        margin: 5px 0 14px;
+        color: #77717a;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .feeling-edit-row {
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr);
+        gap: 10px;
+        margin: 10px 0;
+        padding: 12px;
+        border: 1px solid #e9e2e4;
+        border-radius: 12px;
+        background: #fff;
+      }
+      .feeling-edit-row > input {
+        width: 52px;
+        height: 48px;
+        border: 1px solid #e6dfe3;
+        border-radius: 10px;
+        background: #faf8fa;
+        text-align: center;
+        font-size: 25px;
+      }
+      .feeling-edit-row > div {
+        display: grid;
+        gap: 7px;
+        min-width: 0;
+      }
+      .feeling-edit-row > div input,
+      .feeling-edit-row textarea {
+        width: 100%;
+        min-width: 0;
+        padding: 9px 10px;
+        border: 1px solid #e6dfe3;
+        border-radius: 8px;
+        background: #fff;
+        color: #342c33;
+        font: inherit;
+        font-size: 12px;
+      }
+      .feeling-edit-row textarea {
+        resize: vertical;
+        line-height: 1.5;
+      }
+
       /* FRIENDSHIP */
       :global(.recipient.occasion-friendship .recipient-cover) {
         background-image:

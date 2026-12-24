@@ -318,6 +318,10 @@ export default function Creator() {
               ...item.content?.effects,
             },
             photos: item.content?.photos || [],
+            feelingMessages:
+              item.content?.feelingMessages ||
+              DEFAULT_CONTENT.feelingMessages ||
+              [],
           });
         }
       } catch (e) {
@@ -1201,6 +1205,77 @@ export default function Creator() {
             </div>
           </div>
 
+          {selectedDesign === "design-6" && (
+            <div className="editor-section feeling-message-editor">
+              <div className="label-line">
+                <label>Messages behind the feelings</label>
+                <span>Up to 6 feelings</span>
+              </div>
+              <p>
+                Choose an emoji and write the personal words the recipient will
+                discover when they tap it.
+              </p>
+              {(
+                content.feelingMessages ||
+                DEFAULT_CONTENT.feelingMessages ||
+                []
+              ).map((feeling, index) => (
+                <div className="feeling-edit-row" key={feeling.id}>
+                  <input
+                    aria-label={`Feeling emoji ${index + 1}`}
+                    value={feeling.emoji}
+                    maxLength={8}
+                    onChange={(e) =>
+                      patch(
+                        "feelingMessages",
+                        (content.feelingMessages || []).map((item) =>
+                          item.id === feeling.id
+                            ? { ...item, emoji: e.target.value }
+                            : item,
+                        ),
+                      )
+                    }
+                  />
+                  <div>
+                    <input
+                      aria-label={`Feeling label ${index + 1}`}
+                      value={feeling.label}
+                      maxLength={32}
+                      placeholder="Feeling name"
+                      onChange={(e) =>
+                        patch(
+                          "feelingMessages",
+                          (content.feelingMessages || []).map((item) =>
+                            item.id === feeling.id
+                              ? { ...item, label: e.target.value }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
+                    <textarea
+                      aria-label={`Message for ${feeling.label}`}
+                      value={feeling.message}
+                      maxLength={300}
+                      rows={2}
+                      placeholder="Write the message revealed by this emoji..."
+                      onChange={(e) =>
+                        patch(
+                          "feelingMessages",
+                          (content.feelingMessages || []).map((item) =>
+                            item.id === feeling.id
+                              ? { ...item, message: e.target.value }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="editor-section">
             <div className="label-line">
               <label>Personal photos</label>
@@ -1541,6 +1616,52 @@ export default function Creator() {
           .theme-options {
             grid-template-columns: 1fr;
           }
+        }
+        .feeling-message-editor > p {
+          margin: 5px 0 14px;
+          color: #77717a;
+          font-size: 12px;
+          line-height: 1.6;
+        }
+        .feeling-edit-row {
+          display: grid;
+          grid-template-columns: 52px minmax(0, 1fr);
+          gap: 10px;
+          margin: 10px 0;
+          padding: 12px;
+          border: 1px solid #e9e2e4;
+          border-radius: 12px;
+          background: #fff;
+        }
+        .feeling-edit-row > input {
+          width: 52px;
+          height: 48px;
+          border: 1px solid #e6dfe3;
+          border-radius: 10px;
+          background: #faf8fa;
+          text-align: center;
+          font-size: 25px;
+        }
+        .feeling-edit-row > div {
+          display: grid;
+          gap: 7px;
+          min-width: 0;
+        }
+        .feeling-edit-row > div input,
+        .feeling-edit-row textarea {
+          width: 100%;
+          min-width: 0;
+          padding: 9px 10px;
+          border: 1px solid #e6dfe3;
+          border-radius: 8px;
+          background: #fff;
+          color: #342c33;
+          font: inherit;
+          font-size: 12px;
+        }
+        .feeling-edit-row textarea {
+          resize: vertical;
+          line-height: 1.5;
         }
       `}</style>
     </main>

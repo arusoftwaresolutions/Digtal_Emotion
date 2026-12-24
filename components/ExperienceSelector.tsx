@@ -26,7 +26,7 @@ const occasionDetails: Record<
     symbol: string;
     accent: string;
     intro: string;
-    designs: [Design, Design, Design, Design];
+    designs: Design[];
   }
 > = {
   love: {
@@ -449,7 +449,7 @@ const occasionDetails: Record<
   },
 };
 
-const designNumbers = ["01", "02", "03", "04"] as const;
+const designNumbers = ["01", "02", "03", "04", "05", "06"] as const;
 
 export default function ExperienceSelector({
   occasion,
@@ -457,6 +457,52 @@ export default function ExperienceSelector({
   onChange,
 }: Props) {
   const details = occasionDetails[occasion] ?? occasionDetails.other;
+
+  const livingNames: Record<Occasion, string> = {
+    birthday: "The Birthday Reel",
+    love: "Our Moving Love Story",
+    friendship: "The Friendship Reel",
+    apology: "Moments Worth Healing For",
+    congratulations: "The Victory Reel",
+    graduation: "The Journey in Frames",
+    appreciation: "The Little Things Gallery",
+    proposal: "The Road to Forever",
+    memory: "The Living Time Capsule",
+    other: "The Living Memories",
+  };
+  const feelingNames: Record<Occasion, string> = {
+    birthday: "A Sky Full of Wishes",
+    love: "A Universe of Love",
+    friendship: "The Friendship Constellation",
+    apology: "Words Beneath the Surface",
+    congratulations: "A Constellation of Pride",
+    graduation: "Your Next Horizon",
+    appreciation: "A Universe of Gratitude",
+    proposal: "Everything I Feel for You",
+    memory: "Feelings That Remain",
+    other: "A Universe of Feelings",
+  };
+  const designs: Design[] = [
+    ...details.designs,
+    {
+      id: "design-5",
+      name: livingNames[occasion],
+      description:
+        "Your photos drift through a living gallery. Tap any moment to open its personal caption.",
+      eyebrow: "MOMENTS THAT MOVE",
+      title: "Every picture holds a feeling",
+      detail: "An animated, interactive photo orbit",
+    },
+    {
+      id: "design-6",
+      name: feelingNames[occasion],
+      description:
+        "Floating symbols each hold a personal message waiting to be discovered.",
+      eyebrow: "TAP A FEELING",
+      title: "A little world of what I feel",
+      detail: "Interactive emoji message constellation",
+    },
+  ];
 
   return (
     <section
@@ -471,11 +517,11 @@ export default function ExperienceSelector({
           <h3>{details.label}</h3>
           <p>{details.intro}</p>
         </div>
-        <span className="design-count">04 DESIGNS</span>
+        <span className="design-count">06 DESIGNS</span>
       </div>
 
       <div className="experience-design-grid">
-        {details.designs.map((design, index) => {
+        {designs.map((design, index) => {
           const selected = value === design.id;
 
           return (
@@ -527,6 +573,29 @@ export default function ExperienceSelector({
                     </span>
                     <b>{design.title}</b>
                     <small>{design.eyebrow}</small>
+                  </div>
+                )}
+
+                {design.id === "design-5" && (
+                  <div className="art-living">
+                    <span className="living-photo living-photo-a">♡</span>
+                    <span className="living-photo living-photo-b">✦</span>
+                    <span className="living-photo living-photo-c">✿</span>
+                    <b>Tap a moment</b>
+                    <small>PHOTOS WITH A STORY</small>
+                  </div>
+                )}
+
+                {design.id === "design-6" && (
+                  <div className="art-feelings">
+                    <span>💗</span>
+                    <span>✨</span>
+                    <span>🫶</span>
+                    <span>😊</span>
+                    <span>🌻</span>
+                    <span>🥹</span>
+                    <b>Tap to feel</b>
+                    <small>MESSAGES FROM THE HEART</small>
                   </div>
                 )}
 
@@ -879,6 +948,103 @@ export default function ExperienceSelector({
           opacity: 0.7;
         }
 
+        .art-living,
+        .art-feelings {
+          position: relative;
+          display: flex;
+          width: 100%;
+          min-height: 144px;
+          align-items: center;
+          justify-content: center;
+          flex-direction: column;
+          gap: 7px;
+          overflow: hidden;
+          background: radial-gradient(circle at center, #fff 0, #e9e3e9 70%);
+        }
+        .living-photo {
+          position: absolute;
+          display: grid;
+          width: 48px;
+          height: 62px;
+          place-items: center;
+          border: 4px solid white;
+          background: #d8b8c5;
+          color: #765367;
+          font-size: 20px;
+          box-shadow: 0 7px 18px #38263830;
+          animation: living-drift 4s ease-in-out infinite;
+        }
+        .living-photo-a {
+          left: 13%;
+          top: 20%;
+          transform: rotate(-13deg);
+        }
+        .living-photo-b {
+          right: 14%;
+          top: 13%;
+          background: #d8dfd0;
+          animation-delay: -1.5s;
+        }
+        .living-photo-c {
+          left: 42%;
+          bottom: 20%;
+          background: #e8d6b5;
+          animation-delay: -2.5s;
+        }
+        .art-living b,
+        .art-feelings b {
+          z-index: 1;
+          margin-top: 70px;
+          font:
+            500 16px Georgia,
+            serif;
+        }
+        .art-living small,
+        .art-feelings small {
+          z-index: 1;
+          font-size: 7px;
+          letter-spacing: 1px;
+          color: #81727c;
+        }
+        .art-feelings {
+          flex-direction: row;
+          flex-wrap: wrap;
+          align-content: center;
+          padding: 20px 30px;
+          gap: 8px;
+        }
+        .art-feelings span {
+          display: grid;
+          width: 35px;
+          height: 35px;
+          place-items: center;
+          border-radius: 50%;
+          background: #fff9;
+          box-shadow: 0 5px 15px #38263812;
+          font-size: 20px;
+          animation: feeling-bob 2.8s ease-in-out infinite;
+        }
+        .art-feelings span:nth-child(2n) {
+          animation-delay: -1.2s;
+        }
+        .art-feelings b,
+        .art-feelings small {
+          width: 100%;
+          text-align: center;
+          margin: 0;
+        }
+        @keyframes living-drift {
+          50% {
+            translate: 0 -8px;
+            rotate: 4deg;
+          }
+        }
+        @keyframes feeling-bob {
+          50% {
+            translate: 0 -7px;
+            scale: 1.08;
+          }
+        }
         .design-option-copy {
           padding: 12px 13px 14px;
         }

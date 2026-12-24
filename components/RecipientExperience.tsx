@@ -33,6 +33,7 @@ type ExperienceProps = {
   revealed: boolean;
   setRevealed: (value: boolean) => void;
   personalPhotos: ExperienceContent["photos"];
+  occasion?: string;
 };
 
 const decorations = [
@@ -764,7 +765,9 @@ export default function RecipientExperience({
   const validDesign =
     content.designId === "design-2" ||
     content.designId === "design-3" ||
-    content.designId === "design-4"
+    content.designId === "design-4" ||
+    content.designId === "design-5" ||
+    content.designId === "design-6"
       ? content.designId
       : "design-1";
 
@@ -803,6 +806,7 @@ export default function RecipientExperience({
     revealed,
     setRevealed,
     personalPhotos,
+    occasion: occasionClass,
   };
 
   return (
@@ -811,7 +815,11 @@ export default function RecipientExperience({
       aria-label={title}
       className={`recipient theme-${content.theme} ${designClass} occasion-${occasionClass}`}
     >
-      {isGraduation ? (
+      {validDesign === "design-5" ? (
+        <LivingMemoriesExperience {...experienceProps} />
+      ) : validDesign === "design-6" ? (
+        <FeelingsUniverseExperience {...experienceProps} />
+      ) : isGraduation ? (
         <GraduationExperience {...experienceProps} />
       ) : isAppreciation ? (
         <AppreciationExperience {...experienceProps} />
@@ -894,6 +902,900 @@ export default function RecipientExperience({
         }
       `}</style>
     </main>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* DESIGN 5 — THE LIVING MEMORIES                                             */
+/* -------------------------------------------------------------------------- */
+
+function LivingMemoriesExperience({
+  content,
+  personalPhotos,
+  occasion = "other",
+}: ExperienceProps) {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const photos = personalPhotos.filter((photo) => Boolean(photo.url));
+  const occasionHeadlines: Record<string, string> = {
+    birthday: "A year of moments worth celebrating.",
+    love: "Every frame is another reason I choose you.",
+    friendship: "A thousand memories, one irreplaceable friend.",
+    apology: "Remembering the good, and making room to heal.",
+    congratulations: "The moments that brought you here.",
+    graduation: "The chapters that made this milestone.",
+    appreciation: "The little moments I am grateful for.",
+    proposal: "Every memory led me to this question.",
+    memory: "A time capsule of us.",
+    other: "A collection made just for you.",
+  };
+
+  useEffect(() => {
+    if (activeIndex === null || photos.length < 2) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setActiveIndex(null);
+      if (event.key === "ArrowRight")
+        setActiveIndex((current) =>
+          current === null ? null : (current + 1) % photos.length,
+        );
+      if (event.key === "ArrowLeft")
+        setActiveIndex((current) =>
+          current === null
+            ? null
+            : (current - 1 + photos.length) % photos.length,
+        );
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeIndex, photos.length]);
+
+  return (
+    <section className={`living-memories living-${content.theme}`}>
+      <div className="living-noise" aria-hidden="true" />
+      <header className="living-header">
+        <span>YELEBE · A PERSONAL COLLECTION</span>
+        <span>FOR {content.to.toUpperCase()}</span>
+      </header>
+      <div className="living-intro">
+        <span className="living-kicker">A COLLECTION OF MOMENTS</span>
+        <h1>{occasionHeadlines[occasion] || occasionHeadlines.other}</h1>
+        <p>
+          {content.opening ||
+            "Every picture holds a little piece of a story. Come closer and revisit the moments."}
+        </p>
+      </div>
+      <div className="living-stage">
+        {photos.length ? (
+          photos.map((photo, index) => (
+            <button
+              key={photo.id}
+              type="button"
+              className={`living-photo-card living-photo-card-${index % 6}`}
+              style={{ "--photo-index": index } as CSSProperties}
+              onClick={() => setActiveIndex(index)}
+              aria-label={`Open memory: ${photo.caption || photo.alt || `Photo ${index + 1}`}`}
+            >
+              <img
+                src={photo.url}
+                alt={photo.alt || photo.caption || `Memory ${index + 1}`}
+              />
+              <span className="living-photo-hint">OPEN MEMORY ↗</span>
+            </button>
+          ))
+        ) : (
+          <div className="living-empty">
+            <span>✧</span>
+            <h2>Your moments belong here.</h2>
+            <p>
+              The creator can add personal photos to bring this moving gallery
+              to life.
+            </p>
+          </div>
+        )}
+        <div className="living-stage-caption">
+          <span>THE LITTLE THINGS WE KEEP</span>
+          <b>Tap any photograph</b>
+          <small>Each image has a story to tell.</small>
+        </div>
+      </div>
+      <div className="living-footer-note">
+        <span>MADE WITH CARE BY {content.from}</span>
+        <p>{content.closing}</p>
+      </div>
+
+      {activeIndex !== null && photos[activeIndex] && (
+        <div
+          className="living-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Photo memory"
+          onClick={() => setActiveIndex(null)}
+        >
+          <button
+            type="button"
+            className="living-close"
+            onClick={() => setActiveIndex(null)}
+            aria-label="Close photo"
+          >
+            ×
+          </button>
+          <button
+            type="button"
+            className="living-nav living-prev"
+            aria-label="Previous photo"
+            onClick={(event) => {
+              event.stopPropagation();
+              setActiveIndex((activeIndex - 1 + photos.length) % photos.length);
+            }}
+          >
+            ‹
+          </button>
+          <figure onClick={(event) => event.stopPropagation()}>
+            <img
+              src={photos[activeIndex].url}
+              alt={photos[activeIndex].alt || "A shared memory"}
+            />
+            <figcaption>
+              <span>
+                MEMORY {String(activeIndex + 1).padStart(2, "0")} /{" "}
+                {String(photos.length).padStart(2, "0")}
+              </span>
+              <p>
+                {photos[activeIndex].caption || "A moment worth keeping close."}
+              </p>
+            </figcaption>
+          </figure>
+          <button
+            type="button"
+            className="living-nav living-next"
+            aria-label="Next photo"
+            onClick={(event) => {
+              event.stopPropagation();
+              setActiveIndex((activeIndex + 1) % photos.length);
+            }}
+          >
+            ›
+          </button>
+        </div>
+      )}
+
+      <style jsx>{`
+        .living-memories {
+          position: relative;
+          isolation: isolate;
+          min-height: 100vh;
+          overflow: hidden;
+          padding: 25px clamp(18px, 6vw, 90px) 55px;
+          color: #f8f1e9;
+          background: radial-gradient(
+            ellipse at 50% 35%,
+            #66505b,
+            #28232e 65%,
+            #171820
+          );
+          font-family: Arial, sans-serif;
+        }
+        .living-noise {
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          opacity: 0.12;
+          background-image: radial-gradient(#fff 0.55px, transparent 0.7px);
+          background-size: 5px 5px;
+          pointer-events: none;
+        }
+        .living-header {
+          display: flex;
+          justify-content: space-between;
+          gap: 15px;
+          border-bottom: 1px solid #ffffff30;
+          padding: 12px 0;
+          font-size: 9px;
+          letter-spacing: 2px;
+          color: #e7d5d4;
+        }
+        .living-intro {
+          max-width: 760px;
+          margin: clamp(65px, 10vh, 125px) auto 45px;
+          text-align: center;
+        }
+        .living-kicker {
+          font-size: 10px;
+          letter-spacing: 3px;
+          color: #e9b9c3;
+        }
+        .living-intro h1 {
+          margin: 18px 0;
+          font:
+            500 clamp(42px, 7vw, 86px)/0.98 Georgia,
+            serif;
+          letter-spacing: -3px;
+        }
+        .living-intro h1 em {
+          color: #edb8c2;
+          font-weight: 400;
+        }
+        .living-intro p {
+          max-width: 540px;
+          margin: 0 auto;
+          color: #e1d5d5;
+          font-size: 15px;
+          line-height: 1.8;
+        }
+        .living-stage {
+          position: relative;
+          display: flex;
+          min-height: 440px;
+          max-width: 1050px;
+          margin: auto;
+          align-items: center;
+          justify-content: center;
+          flex-wrap: wrap;
+          gap: 18px;
+          padding: 35px 20px 95px;
+        }
+        .living-photo-card {
+          position: relative;
+          width: clamp(125px, 17vw, 205px);
+          height: clamp(170px, 23vw, 260px);
+          padding: 8px;
+          border: 0;
+          background: #fff;
+          box-shadow: 0 18px 55px #0006;
+          cursor: pointer;
+          animation: living-float 6s ease-in-out infinite;
+          transition:
+            transform 0.25s,
+            box-shadow 0.25s;
+        }
+        .living-photo-card:nth-child(2n) {
+          animation-delay: -2s;
+        }
+        .living-photo-card:nth-child(3n) {
+          animation-delay: -4s;
+        }
+        .living-photo-card:hover {
+          z-index: 4;
+          transform: translateY(-14px) rotate(0deg) scale(1.06);
+          box-shadow: 0 25px 70px #0009;
+        }
+        .living-photo-card-0 {
+          transform: rotate(-8deg);
+        }
+        .living-photo-card-1 {
+          transform: rotate(5deg);
+        }
+        .living-photo-card-2 {
+          transform: rotate(-3deg);
+        }
+        .living-photo-card-3 {
+          transform: rotate(8deg);
+        }
+        .living-photo-card-4 {
+          transform: rotate(-6deg);
+        }
+        .living-photo-card-5 {
+          transform: rotate(4deg);
+        }
+        .living-photo-card img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+        }
+        .living-photo-hint {
+          position: absolute;
+          left: 8px;
+          right: 8px;
+          bottom: 8px;
+          padding: 9px 4px;
+          background: #211c25c9;
+          color: #fff;
+          font-size: 8px;
+          letter-spacing: 1.5px;
+          opacity: 0;
+          transition: opacity 0.2s;
+        }
+        .living-photo-card:hover .living-photo-hint,
+        .living-photo-card:focus-visible .living-photo-hint {
+          opacity: 1;
+        }
+        .living-stage-caption {
+          position: absolute;
+          bottom: 12px;
+          left: 0;
+          right: 0;
+          display: flex;
+          align-items: center;
+          flex-direction: column;
+          gap: 6px;
+          text-align: center;
+        }
+        .living-stage-caption span,
+        .living-lightbox figcaption span {
+          font-size: 8px;
+          letter-spacing: 2px;
+          color: #e8b9c2;
+        }
+        .living-stage-caption b {
+          font:
+            500 21px Georgia,
+            serif;
+        }
+        .living-stage-caption small {
+          color: #c9bdc2;
+        }
+        .living-empty {
+          max-width: 420px;
+          text-align: center;
+          padding: 35px;
+          border: 1px dashed #ffffff55;
+          border-radius: 22px;
+        }
+        .living-empty > span {
+          font-size: 42px;
+          color: #edb8c2;
+        }
+        .living-empty h2 {
+          font:
+            500 27px Georgia,
+            serif;
+        }
+        .living-empty p {
+          color: #d9cbd0;
+          line-height: 1.6;
+        }
+        .living-footer-note {
+          margin: 55px auto 0;
+          text-align: center;
+          color: #d4c4ca;
+        }
+        .living-footer-note span {
+          font-size: 8px;
+          letter-spacing: 2px;
+        }
+        .living-footer-note p {
+          font:
+            italic 18px Georgia,
+            serif;
+        }
+        .living-lightbox {
+          position: fixed;
+          z-index: 1000;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: clamp(8px, 3vw, 40px);
+          padding: 55px 15px 25px;
+          background: #09080def;
+          backdrop-filter: blur(14px);
+        }
+        .living-lightbox figure {
+          max-width: min(72vw, 650px);
+          max-height: 85vh;
+          margin: 0;
+          text-align: center;
+        }
+        .living-lightbox figure img {
+          display: block;
+          max-width: 100%;
+          max-height: 68vh;
+          object-fit: contain;
+          margin: auto;
+          box-shadow: 0 25px 90px #0009;
+        }
+        .living-lightbox figcaption {
+          padding: 18px;
+          color: #fff;
+        }
+        .living-lightbox figcaption p {
+          font:
+            500 clamp(18px, 3vw, 26px) Georgia,
+            serif;
+          line-height: 1.4;
+          margin: 10px 0;
+        }
+        .living-close {
+          position: absolute;
+          right: 22px;
+          top: 12px;
+          border: 0;
+          background: none;
+          color: #fff;
+          font-size: 38px;
+          cursor: pointer;
+        }
+        .living-nav {
+          border: 1px solid #ffffff60;
+          border-radius: 50%;
+          width: 42px;
+          height: 42px;
+          background: #ffffff12;
+          color: #fff;
+          font-size: 32px;
+          cursor: pointer;
+        }
+        @keyframes living-float {
+          0%,
+          100% {
+            translate: 0 0;
+          }
+          50% {
+            translate: 0 -13px;
+          }
+        }
+        @media (max-width: 600px) {
+          .living-header {
+            font-size: 7px;
+            letter-spacing: 1px;
+          }
+          .living-intro {
+            margin-top: 65px;
+          }
+          .living-intro h1 {
+            letter-spacing: -1.5px;
+          }
+          .living-stage {
+            gap: 10px;
+            padding-inline: 0;
+          }
+          .living-photo-card {
+            width: clamp(105px, 27vw, 150px);
+            height: clamp(145px, 38vw, 195px);
+          }
+          .living-stage-caption {
+            bottom: 0;
+          }
+          .living-lightbox {
+            gap: 7px;
+          }
+          .living-nav {
+            width: 32px;
+            height: 32px;
+            font-size: 24px;
+          }
+          .living-lightbox figure {
+            max-width: calc(100vw - 90px);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .living-photo-card {
+            animation: none;
+            transition: none;
+          }
+        }
+      `}</style>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* DESIGN 6 — A UNIVERSE OF FEELINGS                                          */
+/* -------------------------------------------------------------------------- */
+
+function FeelingsUniverseExperience({
+  content,
+  occasion = "other",
+}: ExperienceProps) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const defaults = [
+    {
+      id: "heart",
+      emoji: "💗",
+      label: "Love",
+      message: "You mean more to me than words can say.",
+    },
+    {
+      id: "smile",
+      emoji: "😊",
+      label: "Joy",
+      message: "You bring happiness into the little moments.",
+    },
+    {
+      id: "star",
+      emoji: "✨",
+      label: "Admiration",
+      message: "I admire the person you are and all that you do.",
+    },
+    {
+      id: "hug",
+      emoji: "🫶",
+      label: "Gratitude",
+      message: "I am grateful to have you in my life.",
+    },
+    {
+      id: "sun",
+      emoji: "🌻",
+      label: "Hope",
+      message: "I hope life gives you many beautiful reasons to smile.",
+    },
+    {
+      id: "spark",
+      emoji: "🥹",
+      label: "From my heart",
+      message: "This comes from a place that words can barely reach.",
+    },
+  ];
+  const feelings = (
+    content.feelingMessages?.length ? content.feelingMessages : defaults
+  ).filter((feeling) => feeling.emoji.trim() && feeling.message.trim());
+  const occasionHeadlines: Record<string, string> = {
+    birthday: "A little universe wishing you the brightest year.",
+    love: "A universe full of ways I love you.",
+    friendship: "All the feelings behind our friendship.",
+    apology: "The feelings I want you to understand.",
+    congratulations: "A universe celebrating everything you have achieved.",
+    graduation: "Pride, hope and wishes for your next chapter.",
+    appreciation: "A universe of reasons I am grateful for you.",
+    proposal: "All my feelings lead to one question.",
+    memory: "Feelings that time could never take away.",
+    other: "A little world of what I feel.",
+  };
+
+  return (
+    <section className={`feelings-universe feelings-${content.theme}`}>
+      <div className="feelings-stars" aria-hidden="true" />
+      <header className="feelings-header">
+        <span>A SMALL UNIVERSE</span>
+        <span>CREATED FOR {content.to.toUpperCase()}</span>
+      </header>
+      <div className="feelings-intro">
+        <span>THINGS I FEEL, EVEN WHEN I DON'T SAY THEM</span>
+        <h1>{occasionHeadlines[occasion] || occasionHeadlines.other}</h1>
+        <p>
+          {content.opening ||
+            "Every little symbol carries a feeling. Choose one and discover the words behind it."}
+        </p>
+      </div>
+      <div className="feelings-orbit">
+        <div className="feelings-orbit-ring ring-one" />
+        <div className="feelings-orbit-ring ring-two" />
+        <div className="feelings-core">
+          <span>♥</span>
+          <b>{content.to}</b>
+          <small>AT THE CENTRE OF THIS</small>
+        </div>
+        {feelings.map((feeling, index) => (
+          <button
+            key={feeling.id}
+            type="button"
+            className={`feeling-planet feeling-planet-${index % 6} ${selected === index ? "planet-selected" : ""}`}
+            onClick={() => setSelected(index)}
+            aria-label={`Reveal ${feeling.label}`}
+            aria-pressed={selected === index}
+          >
+            <span>{feeling.emoji}</span>
+            <small>{feeling.label}</small>
+          </button>
+        ))}
+      </div>
+      <p className="feelings-instruction">
+        TAP A FLOATING FEELING TO DISCOVER ITS MESSAGE
+      </p>
+      {selected !== null && feelings[selected] && (
+        <div className="feeling-reveal" aria-live="polite">
+          <button
+            type="button"
+            className="feeling-reveal-close"
+            onClick={() => setSelected(null)}
+            aria-label="Close message"
+          >
+            ×
+          </button>
+          <span className="feeling-reveal-emoji">
+            {feelings[selected].emoji}
+          </span>
+          <small>A FEELING FROM {content.from.toUpperCase()}</small>
+          <h2>{feelings[selected].label}</h2>
+          <p>{feelings[selected].message}</p>
+        </div>
+      )}
+      <footer className="feelings-footer">{content.closing}</footer>
+      <style jsx>{`
+        .feelings-universe {
+          position: relative;
+          isolation: isolate;
+          min-height: 100vh;
+          overflow: hidden;
+          padding: 24px clamp(18px, 6vw, 85px) 45px;
+          color: #f7f1ff;
+          background: radial-gradient(
+            ellipse at 50% 48%,
+            #3c3159,
+            #19182d 58%,
+            #0d1020
+          );
+        }
+        .feelings-stars {
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          opacity: 0.6;
+          background-image:
+            radial-gradient(#fff 1px, transparent 1.4px),
+            radial-gradient(#c9b8ff 1px, transparent 1.4px);
+          background-size:
+            83px 83px,
+            127px 127px;
+          background-position:
+            0 0,
+            35px 45px;
+        }
+        .feelings-header {
+          display: flex;
+          justify-content: space-between;
+          gap: 15px;
+          padding: 12px 0;
+          border-bottom: 1px solid #ffffff25;
+          color: #c9c1e5;
+          font-size: 8px;
+          letter-spacing: 2px;
+        }
+        .feelings-intro {
+          max-width: 700px;
+          margin: 65px auto 20px;
+          text-align: center;
+        }
+        .feelings-intro > span {
+          font-size: 9px;
+          letter-spacing: 2.5px;
+          color: #c8b7f7;
+        }
+        .feelings-intro h1 {
+          font:
+            500 clamp(38px, 6vw, 68px)/1.02 Georgia,
+            serif;
+          letter-spacing: -2px;
+          margin: 17px 0;
+        }
+        .feelings-intro h1 em {
+          color: #d9b8f2;
+          font-weight: 400;
+        }
+        .feelings-intro p {
+          max-width: 520px;
+          margin: auto;
+          color: #d1cce1;
+          line-height: 1.7;
+        }
+        .feelings-orbit {
+          position: relative;
+          width: min(88vw, 610px);
+          height: min(88vw, 610px);
+          min-height: 320px;
+          max-height: 610px;
+          margin: 0 auto;
+        }
+        .feelings-orbit-ring {
+          position: absolute;
+          inset: 13%;
+          border: 1px solid #d6c3ff30;
+          border-radius: 50%;
+          animation: orbit-spin 32s linear infinite;
+        }
+        .ring-two {
+          inset: 25%;
+          border-style: dashed;
+          animation-direction: reverse;
+          animation-duration: 42s;
+        }
+        .feelings-core {
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          translate: -50% -50%;
+          display: flex;
+          width: 145px;
+          height: 145px;
+          align-items: center;
+          justify-content: center;
+          flex-direction: column;
+          gap: 6px;
+          border: 1px solid #e5d5ff60;
+          border-radius: 50%;
+          background: radial-gradient(circle, #8b6ab055, #34294e);
+          box-shadow: 0 0 65px #b68bff35;
+          text-align: center;
+        }
+        .feelings-core > span {
+          font-size: 32px;
+          color: #f3b6d1;
+        }
+        .feelings-core b {
+          font:
+            500 17px Georgia,
+            serif;
+        }
+        .feelings-core small {
+          font-size: 6px;
+          letter-spacing: 1px;
+          color: #c7b8e0;
+        }
+        .feeling-planet {
+          position: absolute;
+          display: flex;
+          min-width: 90px;
+          align-items: center;
+          flex-direction: column;
+          gap: 5px;
+          border: 1px solid #ffffff35;
+          border-radius: 50px;
+          padding: 10px 13px;
+          background: #ffffff12;
+          color: #fff;
+          backdrop-filter: blur(9px);
+          cursor: pointer;
+          animation: planet-float 4s ease-in-out infinite;
+          transition:
+            background 0.2s,
+            scale 0.2s;
+        }
+        .feeling-planet span {
+          font-size: clamp(24px, 4vw, 38px);
+        }
+        .feeling-planet small {
+          font-size: 9px;
+          letter-spacing: 0.4px;
+          color: #e6dff5;
+        }
+        .feeling-planet:hover,
+        .planet-selected {
+          background: #ffffff2b;
+          scale: 1.12;
+          box-shadow: 0 0 35px #d4b5ff45;
+        }
+        .feeling-planet-0 {
+          left: 43%;
+          top: 0;
+        }
+        .feeling-planet-1 {
+          right: 1%;
+          top: 28%;
+          animation-delay: -1s;
+        }
+        .feeling-planet-2 {
+          right: 10%;
+          bottom: 5%;
+          animation-delay: -2s;
+        }
+        .feeling-planet-3 {
+          left: 39%;
+          bottom: 0;
+          animation-delay: -0.5s;
+        }
+        .feeling-planet-4 {
+          left: 0;
+          bottom: 20%;
+          animation-delay: -2.5s;
+        }
+        .feeling-planet-5 {
+          left: 2%;
+          top: 18%;
+          animation-delay: -1.5s;
+        }
+        .feelings-instruction {
+          text-align: center;
+          color: #c4b8e0;
+          font-size: 8px;
+          letter-spacing: 2px;
+          margin: 0 0 22px;
+        }
+        .feeling-reveal {
+          position: relative;
+          max-width: 560px;
+          margin: 0 auto 28px;
+          padding: 32px 25px;
+          border: 1px solid #e2cafa55;
+          border-radius: 22px;
+          background: linear-gradient(145deg, #ffffff1c, #ffffff08);
+          box-shadow: 0 20px 70px #0004;
+          text-align: center;
+          animation: reveal-in 0.35s ease-out;
+        }
+        .feeling-reveal-close {
+          position: absolute;
+          right: 12px;
+          top: 8px;
+          border: 0;
+          background: none;
+          color: #fff;
+          font-size: 28px;
+          cursor: pointer;
+        }
+        .feeling-reveal-emoji {
+          display: block;
+          font-size: 42px;
+          margin-bottom: 10px;
+        }
+        .feeling-reveal > small {
+          font-size: 8px;
+          letter-spacing: 2px;
+          color: #cbb8f2;
+        }
+        .feeling-reveal h2 {
+          font:
+            500 29px Georgia,
+            serif;
+          margin: 10px;
+        }
+        .feeling-reveal p {
+          font:
+            400 19px/1.65 Georgia,
+            serif;
+          color: #eee7f8;
+          margin: 0;
+        }
+        .feelings-footer {
+          text-align: center;
+          color: #d4c5e7;
+          font:
+            italic 17px Georgia,
+            serif;
+          margin-top: 35px;
+        }
+        @keyframes planet-float {
+          0%,
+          100% {
+            translate: 0 0;
+          }
+          50% {
+            translate: 0 -12px;
+          }
+        }
+        @keyframes orbit-spin {
+          to {
+            rotate: 360deg;
+          }
+        }
+        @keyframes reveal-in {
+          from {
+            opacity: 0;
+            translate: 0 12px;
+          }
+          to {
+            opacity: 1;
+            translate: 0 0;
+          }
+        }
+        @media (max-width: 560px) {
+          .feelings-intro {
+            margin-top: 48px;
+          }
+          .feelings-orbit {
+            width: 94vw;
+            height: 94vw;
+            min-height: 300px;
+          }
+          .feelings-core {
+            width: 110px;
+            height: 110px;
+          }
+          .feelings-core b {
+            font-size: 13px;
+          }
+          .feeling-planet {
+            min-width: 68px;
+            padding: 7px 8px;
+          }
+          .feeling-planet small {
+            font-size: 7px;
+          }
+          .feelings-header {
+            font-size: 6px;
+            letter-spacing: 1px;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .feelings-orbit-ring,
+          .feeling-planet {
+            animation: none;
+          }
+          .feeling-reveal {
+            animation: none;
+          }
+        }
+      `}</style>
+    </section>
   );
 }
 
