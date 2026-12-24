@@ -458,16 +458,11 @@ export default function Home() {
       </section>
       <section className="ye-how wrap" id="relationship-tips">
         <div className="how-heading">
-          <div className="ye-kicker ye-kicker-dark">
-            WORDS THAT BRING PEOPLE CLOSER
-          </div>
-
           <h2>
             Not sure what to say?
             <br />
             <em>Start with your feelings.</em>
           </h2>
-
           <p>
             Sometimes the hardest part of connecting with someone is finding the
             right words. Whether you are starting a conversation, expressing
@@ -475,53 +470,6 @@ export default function Home() {
             difference.
           </p>
         </div>
-
-        <div className="how-cards">
-          <article className="how-card">
-            <span className="how-count">01 / START A CONVERSATION</span>
-            <h3>How to chat with a girl online</h3>
-            <p>
-              Start naturally. Ask about her interests, listen to her answers,
-              be respectful, and avoid forcing a conversation. Genuine curiosity
-              is better than memorized pickup lines.
-            </p>
-          </article>
-
-          <article className="how-card">
-            <span className="how-count">02 / EXPRESS YOUR FEELINGS</span>
-            <h3>What to say to someone you like</h3>
-            <p>
-              Be honest and personal. Share what you appreciate about them, tell
-              them how they make you feel, and use thoughtful romantic messages
-              instead of generic copied words.
-            </p>
-          </article>
-
-          <article className="how-card">
-            <span className="how-count">03 / MAKE THEM SMILE</span>
-            <h3>Creative ways to surprise someone online</h3>
-            <p>
-              Turn your birthday wishes, love messages, apologies, and favorite
-              memories into a personalized digital experience they can open
-              through one special link.
-            </p>
-          </article>
-        </div>
-
-        <div className="how-heading" style={{ marginTop: "48px" }}>
-          <h3>በአማርኛ</h3>
-          <p>
-            ከምትወዱት ሰው ጋር እንዴት ውይይት መጀመር እንደሚቻል፣ የፍቅር ስሜትን በቃላት እንዴት መግለጽ እንደሚቻል
-            እና በዲጂታል ስጦታ እንዴት ሰውን ማስደሰት እንደሚቻል ይወቁ።
-          </p>
-
-          <h3 style={{ marginTop: "24px" }}>ብትግርኛ</h3>
-          <p>
-            ምስ እትፈትውዎ ሰብ ብኸመይ ዕላል ከም እትጅምሩ፣ ስምዒትኩም ብቃላት ብኸመይ ከም እትገልጹን ብዲጂታላዊ
-            ህያብ ከመይ ጌርኩም ከም እተሐጉስዎምን ተማሃሩ።
-          </p>
-        </div>
-
         <div style={{ marginTop: "28px" }}>
           <Link href="/create" className="ye-primary-btn">
             Create a personal surprise <ArrowUpRight size={18} />
