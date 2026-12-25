@@ -214,21 +214,17 @@ export async function generateMetadata({
     ? `${customTitle} — ${occasion.title}`
     : occasion.title;
 
-  const canonicalUrl = `${SITE_URL}/e/${slug}`;
-
   return {
     title,
     description: occasion.description,
-    alternates: {
-      canonical: canonicalUrl,
-    },
+
     robots: {
-      index: true,
-      follow: true,
+      index: false,
+      follow: false,
       googleBot: {
-        index: true,
-        follow: true,
-        "max-image-preview": "large",
+        index: false,
+        follow: false,
+        noimageindex: true,
       },
     },
     openGraph: {
