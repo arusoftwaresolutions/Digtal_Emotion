@@ -3,42 +3,73 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import SiteNavigation from "@/components/SiteNavigation";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://yelebe.vercel.app";
+const siteUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://yelebe.vercel.app"
+).replace(/\/+$/, "");
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
 
   title: {
-    default: "Yelebe — Personalized Digital Gifts & Interactive Surprises",
+    default: "Yelebe — Personalized Digital Gifts in Ethiopia",
     template: "%s | Yelebe",
   },
+
+  description:
+    "Create personalized digital gifts, interactive mini-websites, romantic surprises, birthday wishes, friendship memories, apology messages and meaningful celebrations. Make a special experience and share it with one link.",
+
+  applicationName: "Yelebe",
+
   keywords: [
     // Brand
     "Yelebe",
+    "Yelebe Ethiopia",
     "የልቤ",
 
-    // Online relationships and conversations
-    "how to chat with a girl online",
-    "how to start a conversation with a girl",
-    "how to talk to someone you like online",
-    "how to impress a girl online",
-    "what to say to your crush",
+    // Main services
+    "personalized digital gifts",
+    "digital gifts Ethiopia",
+    "online gifts Ethiopia",
+    "Ethiopian digital gifts",
+    "interactive digital gifts",
+    "personalized mini websites",
+    "interactive mini websites",
+    "online surprise gifts",
+    "personalized online surprises",
+    "digital gift website",
+    "shareable digital gifts",
+    "personalized gift links",
+
+    // Occasions
+    "digital birthday gifts",
+    "online birthday surprises",
+    "interactive birthday wishes",
+    "birthday website for someone special",
+    "romantic digital gifts",
+    "online gifts for girlfriend",
+    "online gifts for boyfriend",
+    "romantic online surprises",
+    "personalized love messages",
+    "digital anniversary gifts",
+    "friendship appreciation gifts",
+    "friendship memories",
+    "creative apology messages",
+    "digital congratulations gifts",
+    "graduation congratulations gifts",
+    "appreciation messages and gifts",
+    "digital proposal ideas",
+    "personalized memory gifts",
+    "photo memory gifts",
+
+    // Personal messages and relationships
     "how to express feelings through messages",
     "romantic messages for her",
     "sweet messages for someone special",
-
-    // Digital gifts and surprises
-    "personalized digital gifts",
-    "online gifts for girlfriend",
-    "romantic online surprises",
-    "digital birthday gifts",
-    "interactive birthday wishes",
-    "online anniversary surprises",
-    "personalized love messages",
-    "creative apology messages",
-    "friendship appreciation messages",
-    "online gifts Ethiopia",
-    "Ethiopian digital gifts",
+    "heartfelt messages for loved ones",
+    "creative ways to surprise someone",
+    "meaningful gifts for loved ones",
+    "unique ways to say I love you",
+    "personalized messages for special occasions",
 
     // Amharic
     "የፍቅር መልእክት",
@@ -48,6 +79,13 @@ export const metadata: Metadata = {
     "የፍቅር ቃላት",
     "የይቅርታ መልእክት",
     "የልዩ ቀን ስጦታ",
+    "ዲጂታል ስጦታ",
+    "የልደት መልእክት",
+    "የእንኳን ደስ አለዎት መልእክት",
+    "የጓደኝነት ስጦታ",
+    "የምስጋና መልእክት",
+    "የፍቅር ድንቅ ስጦታ",
+    "የፎቶ ትዝታ ስጦታ",
 
     // Tigrinya
     "ናይ ፍቕሪ መልእኽቲ",
@@ -55,11 +93,13 @@ export const metadata: Metadata = {
     "ናይ ፍቕሪ ህያብ",
     "ናይ ልደት ህያብ",
     "ናይ ይቕረታ መልእኽቲ",
+    "ዲጂታላዊ ህያብ",
+    "ናይ ልደት መልእኽቲ",
+    "ናይ ዕርክነት ህያብ",
+    "ናይ ምስጋና መልእኽቲ",
+    "ናይ ፍቕሪ ቃላት",
+    "ናይ ፍሉይ መዓልቲ ህያብ",
   ],
-  description:
-    "Create personalized digital gifts, romantic surprises, birthday websites, friendship memories, heartfelt apologies and interactive experiences. Share one special link and make someone feel unforgettable.",
-
-  applicationName: "Yelebe",
 
   alternates: {
     canonical: "/",
@@ -79,19 +119,20 @@ export const metadata: Metadata = {
 
   openGraph: {
     type: "website",
-    url: siteUrl,
+    url: "/",
     siteName: "Yelebe",
-    title: "Yelebe — Make Every Moment Mean More",
+    title: "Yelebe — Personalized Digital Gifts in Ethiopia",
     description:
-      "Create beautiful personalized digital gifts, romantic surprises, birthday experiences and interactive mini-websites for the people who matter.",
-    locale: "en_US",
+      "Turn your feelings into personalized digital gifts, interactive mini-websites and unforgettable surprises. Create one special link for someone who matters.",
+    locale: "en_ET",
+    alternateLocale: ["am_ET", "ti_ET"],
   },
 
   twitter: {
     card: "summary_large_image",
-    title: "Yelebe — Make Every Moment Mean More",
+    title: "Yelebe — Personalized Digital Gifts",
     description:
-      "Turn your feelings into beautiful interactive digital experiences. Create a special link for someone who matters.",
+      "Create interactive digital gifts, romantic surprises, birthday experiences and meaningful moments. One link. A whole lot of feeling.",
   },
 };
 

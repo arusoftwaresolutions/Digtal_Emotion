@@ -1,5 +1,37 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Mail, ArrowLeft } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "Contact Yelebe Support",
+  description:
+    "Contact the Yelebe support team for account access, payment assistance, digital gift links, technical issues and questions about our services.",
+
+  alternates: {
+    canonical: "/support",
+  },
+
+  robots: {
+    index: true,
+    follow: true,
+  },
+
+  openGraph: {
+    type: "website",
+    url: "/support",
+    siteName: "Yelebe",
+    title: "Yelebe Support — We're Here to Help",
+    description:
+      "Get help with your Yelebe account, payments, shared experiences and technical questions.",
+    locale: "en_ET",
+  },
+
+  twitter: {
+    card: "summary",
+    title: "Yelebe Support",
+    description: "Contact Yelebe for account, payment and technical support.",
+  },
+};
 
 export default function Support() {
   const email =

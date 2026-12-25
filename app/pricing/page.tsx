@@ -3,22 +3,34 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 import PricingClient from "./PricingClient";
 
 export const metadata: Metadata = {
-  title: "Pricing — Yelebe Digital Gifts",
+  title: "Pricing — Digital Gifts in Ethiopia",
   description:
-    "Explore Yelebe pricing for personalized digital gifts, interactive birthday websites, romantic surprises and meaningful experiences. Choose a plan that fits.",
+    "Explore Yelebe's Free and Premium plans for personalized digital gifts, interactive birthday websites, romantic surprises and memorable experiences. Compare plans and create your special gift.",
+
   alternates: {
     canonical: "/pricing",
   },
+
   robots: {
     index: true,
     follow: true,
   },
+
   openGraph: {
     type: "website",
     url: "/pricing",
-    title: "Pricing — Yelebe Digital Gifts",
+    siteName: "Yelebe",
+    title: "Yelebe Pricing — Free and Premium Digital Gifts",
     description:
-      "Explore Yelebe pricing for personalized digital gifts, interactive birthday websites, romantic surprises and meaningful experiences. Choose a plan that fits.",
+      "Discover Yelebe's plans for creating personalized digital gifts, interactive mini-websites and meaningful surprises.",
+    locale: "en_ET",
+  },
+
+  twitter: {
+    card: "summary_large_image",
+    title: "Yelebe Pricing — Free and Premium Plans",
+    description:
+      "Find the right plan for creating personalized digital gifts and unforgettable experiences.",
   },
 };
 
