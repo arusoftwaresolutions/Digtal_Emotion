@@ -229,7 +229,7 @@ export async function generateMetadata({
     },
     openGraph: {
       type: "website",
-      url: canonicalUrl,
+
       siteName: "Yelebe",
       title,
       description: occasion.description,
